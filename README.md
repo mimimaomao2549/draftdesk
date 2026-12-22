@@ -3,7 +3,7 @@
 **A Fearless Draft war room for League of Legends coaching staff.**
 Cloud9 × JetBrains *Sky's The Limit* Hackathon 2026, Category 2 (Draft Management).
 
-**Live demo:** https://YOUR-GITHUB-NAME.github.io/draftdesk/
+**Live demo:** https://mimimaomao2549.github.io/draftdesk/
 **Video (under 3 min):** YOUR-YOUTUBE-LINK
 
 ---
