@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DraftDesk</title>
+<meta name="claude:search" content="A Fearless Draft war room for League of Legends coaches preparing a best-of-five series. The analyst steps through all 20 picks and bans, sees the next best move with its reason and sample size, tracks comfort pools and champion combos, and prints a one-page coach card. Dark navy and sky-blue esports dashboard, similar to a draft simulator or pick-ban tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f4f7fa;--panel:#ffffff;--line:#d5dee8;--ink:#0b1622;--mute:#4f6275;--c9:#0077b6;--c9bg:#e3f3fc;--red:#c62f35;--redbg:#fdeaea;--ok:#0f7a43;--okbg:#e4f5ea;--warn:#9a5b00;--warnbg:#fff4dc}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1622;--panel:#122133;--line:#22344a;--ink:#e8eef4;--mute:#93a6ba;--c9:#38bdf8;--c9bg:#0f2e45;--red:#f87171;--redbg:#3a1a1f;--ok:#4ade80;--okbg:#12301f;--warn:#fbbf24;--warnbg:#33270b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1622;--panel:#122133;--line:#22344a;--ink:#e8eef4;--mute:#93a6ba;--c9:#38bdf8;--c9bg:#0f2e45;--red:#f87171;--redbg:#3a1a1f;--ok:#4ade80;--okbg:#12301f;--warn:#fbbf24;--warnbg:#33270b}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f4f7fa;background:var(--bg);color:#0b1622;color:var(--ink);font:15px/1.5 Figtree,-apple-system,"Segoe UI",system-ui,sans-serif;overflow-x:hidden;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;min-height:40px}
+button:hover{border-color:var(--c9)}
+button:focus,input:focus,select:focus,a:focus{outline:3px solid var(--c9);outline-offset:2px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+kbd{font:600 12px/1 Figtree,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 5px;background:var(--panel)}
+.mute{color:var(--mute)}
+.low{color:var(--warn);font-weight:600;font-size:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center}.row>*{margin:3px 6px 3px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.banner{background:var(--redbg);border-bottom:2px solid var(--red);padding:8px 16px;font-size:14px;display:none}
+.card .rep{font-size:12px;border-top:1px dashed var(--line);padding-top:4px;color:var(--ink)}
+.slot select{font-size:11px;min-height:24px;padding:0 2px;border-radius:4px;max-width:64px}
+.games button[disabled]{opacity:.35;cursor:not-allowed}
+.dmg{font-size:12px;margin:2px 0 8px;padding:4px 8px;border-radius:6px;background:var(--warnbg);border:1px solid var(--warn)}
+.sum{background:var(--okbg);border:1px solid var(--ok);border-radius:12px;padding:12px 14px}
+.sum h3{margin:0 0 6px;font-size:16px}
+details>summary{cursor:pointer;font-weight:700;padding:4px 0}
+.nodata{font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+<script>if(window.MutationObserver){new MutationObserver(function(){var cs=document.querySelectorAll('.stack td:not([data-l])');for(var k=0;k<cs.length;k++){var c=cs[k],i=0,p=c;while((p=p.previousElementSibling))i+=p.colSpan;var t=c.closest&&c.closest('table');var h=t&&t.rows[0]&&t.rows[0].cells[i];c.setAttribute('data-l',h?h.textContent:'')}}).observe(document.documentElement,{childList:true,subtree:true})}</script>
+</head>
+<body>
+
+<style>
+header{background:#0b1622;color:#e8eef4;border-bottom:3px solid #38bdf8}
+.hd{max-width:1440px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center}
+.hd>*{margin:4px 16px 4px 0}
+.logo{font-weight:800;font-size:20px;display:flex;align-items:center}
+.logo b{background:#38bdf8;color:#0b1622;border-radius:6px;padding:1px 7px;font-size:15px;margin-right:8px}
+.matchup{color:#93a6ba;font-size:14px}
+.games{display:flex;flex-wrap:wrap}
+.games button{background:#122133;border-color:#22344a;color:#e8eef4;min-height:36px;padding:4px 10px;font-weight:600;margin:2px 6px 2px 0}
+.games button[aria-pressed=true]{background:#38bdf8;color:#0b1622;border-color:#38bdf8}
+.games small{font-weight:500;opacity:.8}
+nav.tabs{display:flex;flex-wrap:wrap;margin-left:auto}
+nav.tabs a{color:#c7d4e1;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}
+nav.tabs a[aria-current=page]{background:#e8eef4;color:#0b1622}
+.note{max-width:1440px;margin:0 auto;padding:6px 16px 0;font-size:13px;color:var(--mute)}
+main{max-width:1440px;margin:0 auto;padding:12px 16px 40px}
+section[data-view]{display:none}section[data-view].on{display:block}
+</style>
+<header>
+  <div class="hd">
+    <div class="logo"><b>C9</b>DraftDesk</div>
+    <div class="matchup" id="matchup">Cloud9 vs FlyQuest · Bo5 Fearless</div>
+    <div class="games" id="games" role="group" aria-label="Series games"></div>
+    <nav class="tabs" aria-label="Views">
+      <a href="#live" data-tab="live">Live draft</a>
+      <a href="#prep" data-tab="prep">Prep</a>
+      <a href="#players" data-tab="players">Players</a>
+      <a href="#card" data-tab="card">Coach card</a>
+      <a href="#sheet" data-tab="sheet">Sheet</a>
+      <a href="#method" data-tab="method">Method</a>
+    </nav>
+  </div>
+</header>
+<div class="banner" id="banner" role="alert"></div>
+<p class="note">Real data: the LCS 2026 Spring playoff series Cloud9 vs FlyQuest (23 May 2026), games 1–4 as played, game 5 live. Player pools are every 2026 pro game before that day (gol.gg). Champion rates are OP.GG solo queue; see Method for dates.</p>
+
+<main>
+<style>
+.live{display:grid;grid-template-columns:230px minmax(0,1fr) 230px;grid-gap:14px;gap:14px}
+@media(max-width:1000px){.live{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.center{grid-column:1/-1;-webkit-box-ordinal-group:0;order:-1}}
+.team{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;border-top:5px solid var(--c9)}
+.team.red{border-top-color:var(--red)}
+.team h2{margin:0 0 2px;font-size:17px}
+.team .meta{font-size:13px;color:var(--mute);margin-bottom:8px}
+.bans{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));grid-gap:4px;gap:4px;margin-bottom:10px}
+.ban{font-size:12px;text-align:center;border:1px dashed var(--line);border-radius:6px;padding:5px 2px;min-height:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ban.f{border-style:solid;text-decoration:line-through;color:var(--mute)}
+.slot{display:grid;grid-template-columns:38px minmax(0,1fr);grid-gap:8px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:6px;min-height:48px}
+.slot .r{font-size:11px;font-weight:700;color:var(--mute)}
+.slot .c{font-weight:700}
+.slot .p{font-size:12px;color:var(--mute)}
+.slot.empty .c{color:var(--mute);font-weight:500}
+.slot.now,.ban.now{outline:3px solid var(--c9);outline-offset:1px}
+.red .slot.now,.red .ban.now{outline-color:var(--red)}
+.center>*{margin-bottom:12px}
+.step{display:flex;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.step h2{margin:4px 14px 4px 0;font-size:22px;line-height:1.15}
+.step .who.b{color:var(--c9)}.step .who.r{color:var(--red)}
+.ctl{display:flex;flex-wrap:wrap;margin-left:auto}
+.ctl button{min-height:36px;padding:4px 10px;font-size:14px;margin:3px 0 3px 6px}
+.clock{font-weight:800}
+.clock.low{color:var(--red)}
+.move{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.move h3{margin:0 0 8px;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;gap:8px}
+@media(max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{text-align:left;display:flex;flex-direction:column;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.card>span{margin-bottom:4px}
+.card.top{border:2px solid var(--c9);background:var(--c9bg)}
+.card .a{font-size:18px;font-weight:800;line-height:1.15}
+.card .why{font-size:13px}
+.card .ev{font-size:12px;color:var(--mute)}
+.card .k{font-size:12px;color:var(--mute);margin-top:auto}
+.alert{border-radius:10px;padding:9px 12px;font-size:14px;background:var(--warnbg);border:1px solid var(--warn);margin-top:8px}
+.alert b{color:var(--warn)}
+.guard{border-radius:10px;padding:9px 12px;font-size:14px;background:var(--redbg);border:1px solid var(--red);margin-top:8px}
+.pick{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.filters>*{margin:3px 6px 3px 0}
+.filters input[type=search]{-webkit-box-flex:1;flex:1 1 200px;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px;-webkit-appearance:none}
+.filters button{min-height:36px;padding:4px 10px;font-size:14px;margin:2px 4px 2px 0}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters label{font-size:13px;display:flex;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-gap:6px;gap:6px;max-height:430px;overflow:auto;padding:2px}
+.ch{text-align:left;padding:6px 8px;border-radius:8px;min-height:52px;display:flex;flex-direction:column;background:var(--bg)}
+.ch .n{font-weight:700;font-size:14px;line-height:1.2}
+.ch .x{font-size:11px;color:var(--mute)}
+.ch.locked{opacity:.38;text-decoration:line-through}
+.ch.cont{border-color:var(--warn);border-width:2px}
+.ch.ol{box-shadow:inset 4px 0 0 var(--red)}
+.ch.ul{box-shadow:inset 4px 0 0 var(--c9)}
+.ch.ol.ul{box-shadow:inset 4px 0 0 var(--red),inset -4px 0 0 var(--c9)}
+.insp{margin-top:10px;font-size:13px;border-top:1px solid var(--line);padding-top:8px;min-height:44px}
+.legend{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;margin-top:6px}
+.legend span{margin-right:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.budget,.combos{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.budget h3,.combos h3{margin:0 0 8px;font-size:15px}
+.brow{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);grid-gap:8px;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.brow:last-child{border:0}
+.brow .safe{font-size:11px;min-height:26px;padding:1px 6px;margin-top:2px}
+.brow .safe[aria-pressed=true]{background:var(--ok);color:#fff;border-color:var(--ok)}
+.pip{display:inline-block;font-size:11px;padding:1px 6px;border-radius:99px;background:var(--c9bg);white-space:nowrap;margin:2px 3px 2px 0}
+.red .pip{background:var(--redbg)}
+.pip.zero{background:var(--redbg);color:var(--red);font-weight:700}
+.pip.one{box-shadow:0 0 0 1px var(--warn)}
+.cb{display:flex;flex-wrap:wrap;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.cb:last-child{border:0}
+.cb>*{margin-right:8px}
+.st{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px}
+.st.alive{background:var(--okbg);color:var(--ok)}.st.half{background:var(--c9bg);color:var(--c9)}.st.dead{background:var(--redbg);color:var(--red)}
+</style>
+<section data-view="live" id="v-live">
+  <div class="live">
+    <div class="team" id="t0"></div>
+    <div class="center">
+      <div class="step" id="step"></div>
+      <div class="move" id="move" aria-live="polite"></div>
+      <div class="pick">
+        <div class="filters">
+          <input type="search" id="q" placeholder="Search champion  ( / )" aria-label="Search champion" autocomplete="off">
+          <span id="rolef"></span>
+          <label><input type="checkbox" id="showLocked">&nbsp;Show locked</label>
+        </div>
+        <div class="grid" id="grid" role="list"></div>
+        <div class="legend"><span><i style="background:var(--c9)"></i>our pool</span><span><i style="background:var(--red)"></i>their pool</span><span><i style="background:var(--warn)"></i>both need it</span><span><span class="tb t1">1</span>…<span class="tb t5">5</span> tier and win % from OP.GG solo queue</span></div>
+        <div class="insp" id="insp" aria-live="polite"><span class="mute">Hover a champion to preview it. Click to lock it.</span></div>
+      </div>
+      <div class="budget" id="budget"></div>
+      <div class="combos" id="combos"></div>
+    </div>
+    <div class="team red" id="t1"></div>
+  </div>
+  <p class="mute" style="font-size:13px;margin-top:14px">Keys: <kbd>/</kbd> search · <kbd>Enter</kbd> lock first match · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> take a suggestion · <kbd>⌘/Ctrl Z</kbd> undo · <kbd>⇧⌘/Ctrl Z</kbd> redo · <kbd>T</kbd> clock · <kbd>[</kbd><kbd>]</kbd> game</p>
+</section>
+
+<style>
+.prep{display:grid;grid-template-columns:minmax(0,1fr);max-width:1100px;grid-gap:14px;gap:14px}
+@media(max-width:1000px){.prep{grid-template-columns:minmax(0,1fr)}}
+.col>*{margin-bottom:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box h2{margin:0 0 4px;font-size:18px}
+.box h2+p{margin:0 0 10px;color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
+.ci{position:relative;height:12px;background:var(--line);border-radius:6px;min-width:90px}
+.ci span{position:absolute;top:0;bottom:0;background:var(--c9);opacity:.45;border-radius:6px}
+.ci i{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink);border-radius:2px}
+.ci em{position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px dashed var(--mute)}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:10px;gap:10px}
+@media(max-width:640px){.plans{grid-template-columns:minmax(0,1fr)}}
+.plan{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.plan h3{margin:0 0 6px;font-size:15px}
+.plan ol{margin:0;padding-left:20px;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0 3px 8em;text-align:left;overflow:hidden}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<section data-view="prep" id="v-prep">
+  <div class="prep">
+    <div class="col">
+      <div class="box">
+        <h2 id="prepTitle">Game plan</h2>
+        <p>Worked out from the series so far. Both branches are computed, so the plan is ready whichever side gets first pick.</p>
+        <div class="plans" id="plans"></div>
+        <div id="contested"></div>
+        <div class="row" style="margin-top:12px"><a href="#card" style="color:var(--c9);font-weight:700">Open the coach card for this game →</a><button id="copyBrief">Copy brief (Markdown)</button><span class="mute" id="copyMsg" style="font-size:13px"></span></div>
+      </div>
+      <div class="box">
+        <h2>Comfort pools left</h2>
+        <p>Each player's comfort champions after Fearless locks. A red 0 or 1 means the player is off-pool now or one ban away from it.</p>
+        <div class="scroll"><table class="stack" id="pools"></table></div>
+      </div>
+    </div>
+    
+  </div>
+</section>
+
+<style>
+.paper{background:#fff;color:#000;max-width:794px;margin:0 auto;padding:28px 32px;border:1px solid var(--line);border-radius:4px;font-size:15px;line-height:1.4}
+.paper h1{font-size:24px;margin:0 0 2px}
+.paper .sub{color:#333;font-size:13px;margin:0 0 14px}
+.paper ol.top{margin:0 0 16px;padding-left:22px;font-size:17px;font-weight:600}
+.paper ol.top li{margin-bottom:6px}
+.paper h2{font-size:14px;margin:14px 0 6px;padding:3px 8px;color:#fff;background:#000;display:inline-block}
+.paper h2.r{background:#b3141b}.paper h2.b{background:#005b8c}.paper h2.y{background:#8a5a00}
+.blk{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));grid-gap:6px;gap:6px}
+.blk div{border:2px solid #000;padding:5px 8px;font-weight:700;font-size:15px}
+.blk div small{display:block;font-weight:500;font-size:12px}
+.blk.r div{border-color:#b3141b}.blk.b div{border-color:#005b8c}.blk.y div{border-color:#8a5a00}
+.paper table{font-size:13px}.paper th{color:#333}.paper td,.paper th{border-color:#bbb;padding:4px 6px}
+.paper .z{color:#b3141b;font-weight:800}
+.cardbar{max-width:794px;margin:0 auto 10px}
+@media print{header,.note,.cardbar,nav,#banner{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.paper h2{border:1px solid #000}.paper .blk>div,.paper tr,.paper ol.top li{break-inside:avoid;page-break-inside:avoid}body{background:#fff}main{padding:0}.paper{border:0;padding:0;max-width:none}section[data-view]{display:none!important}#v-card{display:block!important}@page{size:A4;margin:12mm}}
+</style>
+<section data-view="players" id="v-players">
+  <div class="phd row"><h2 style="margin:0 12px 0 0;font-size:20px">Players</h2><label class="mute" style="font-size:13px">OP.GG region <select id="region" aria-label="OP.GG region"></select></label><span class="mute" id="ogsrc" style="font-size:12px"></span></div>
+  <div class="pgrid" id="pgrid"></div>
+</section>
+
+<section data-view="card" id="v-card">
+  <div class="cardbar row"><button id="printCard">Print (A4)</button><button id="copyCard">Copy as text</button><span class="mute" id="cardMsg" style="font-size:13px">One page for the stage. It lists floors, not a script, so it still holds if they draft something unexpected.</span></div>
+  <div class="paper" id="paper"></div>
+</section>
+
+<style>
+.sh td{padding:2px 4px}
+.sh input,.sh select{width:100%;border:1px solid transparent;background:transparent;padding:6px;border-radius:6px;font-size:14px;min-height:36px}
+.sh input:hover,.sh select:hover{border-color:var(--line)}
+.sh input:focus,.sh select:focus{border-color:var(--c9);background:var(--bg)}
+.sh input[type=number]{text-align:right;width:5.5em}
+.sh .x{min-height:32px;padding:2px 8px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px;font-size:14px}
+.log td{font-size:12px;white-space:nowrap}
+select{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:4px 8px;min-height:40px}
+</style>
+<section data-view="sheet" id="v-sheet">
+  <div class="box" style="margin-bottom:14px">
+    <h2>Teams and series</h2>
+    <p>Rename the teams and players for any opponent. "New series" clears all five games but keeps pools and combos. JSON keeps everything in one block you can save anywhere.</p>
+    <div class="scroll"><table class="sh" id="teams"></table></div>
+    <div class="row" style="margin-top:8px"><button id="newSeries">New series (empty Bo5)</button><button id="copyJson">Copy everything as JSON</button><button id="loadJson">Load JSON from the box below</button><span class="mute" id="teamMsg" style="font-size:13px"></span></div>
+    <textarea id="jsonBox" placeholder="Paste a DraftDesk JSON backup here, then press Load JSON." style="margin-top:6px;min-height:70px"></textarea>
+  </div>
+  <div class="box">
+    <h2>Comfort pool sheet</h2>
+    <p>Edit like a spreadsheet. Every change flows into the live draft, the plan and the coach card at once. Coach tier Core = safe pick for safe mode; Avoid takes a champion out of the pool without deleting it.</p>
+    <div class="row">
+      <select id="teamF" aria-label="Team filter"><option value="">Both teams</option><option value="C9">C9</option><option value="FLY">FLY</option></select>
+      <button id="addRow">Add row</button>
+      <button id="copyTsv">Copy as table (TSV)</button>
+      <button id="resetData">Reset to real 2026 data</button>
+      <span class="mute" id="sheetMsg" style="font-size:13px"></span>
+    </div>
+    <div class="scroll"><table class="sh" id="sheet"></table></div>
+    <h3 style="margin:18px 0 4px;font-size:15px">Paste from Excel or Google Sheets</h3>
+    <p class="mute" style="margin:0 0 6px;font-size:13px">Columns: Team, Role, Champion, Games, Wins (Coach tier and Note optional). A header row is skipped. Pasted rows replace matching team + role + champion rows.</p>
+    <textarea id="paste" placeholder="FLY	BOT	Kai'Sa	4	3"></textarea>
+    <button id="doPaste" style="margin-top:6px">Import pasted rows</button>
+  </div>
+  <div class="box" style="margin-top:14px">
+    <h2>Staff intel</h2>
+    <p>What match records cannot show: a player's pocket pick, a scrim priority, or a champion you must ban against this team. Pocket picks and scrim priorities join that player's pool (counted as if 4 games, 3 wins, and labelled as staff intel, never as match results); on a champion he already has, they count it as Core; must-ban adds twice the intel weight to the ban score, enough to put it near the top. The weight is under Method.</p>
+    <div class="row"><button id="addIntel">Add intel</button></div>
+    <div class="scroll"><table class="sh" id="intelSheet"></table></div>
+  </div>
+  <div class="box" style="margin-top:14px">
+    <h2>Combos</h2>
+    <p>Two- or three-champion pieces the team has practised. A combo breaks when any piece is locked, banned or taken by the other team; the live view then offers the combos still alive.</p>
+    <div class="row"><button id="addCombo">Add combo</button></div>
+    <div class="scroll"><table class="sh" id="comboSheet"></table></div>
+  </div>
+  <div class="box" style="margin-top:14px">
+    <h2>Series log</h2>
+    <p>Every ban and pick, in order. This log is the only record the app keeps; locks, pools, combos and suggestions are all worked out from it, so nothing can fall out of sync.</p>
+    <div class="scroll"><table class="log" id="log"></table></div>
+  </div>
+</section>
+
+<style>
+.rc td:first-child{font-weight:700}
+.method ul{margin:6px 0 0;padding-left:20px}
+.method li{margin-bottom:6px}
+.method a{color:var(--c9)}
+.method>.box{margin-bottom:14px}
+.wt{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));grid-gap:8px;gap:8px;margin-top:8px}
+.wt label{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;background:var(--bg)}
+.wt input{width:5em;text-align:right;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--panel);font-size:16px}
+</style>
+<section data-view="method" id="v-method">
+  <div class="method">
+    <div class="box">
+      <h2>Scoring weights</h2>
+      <p>Every suggestion is a sum of the numbers below. Change one and every suggestion, plan and card updates. The defaults are a starting point for your staff to tune, not a truth.</p>
+      <div class="wt" id="weights"></div>
+      <div class="row" style="margin-top:8px"><button id="resetW">Restore default weights</button></div>
+    </div>
+    <div class="box">
+      <h2>How a suggestion is scored</h2>
+      <ul>
+        <li><b>Pool loss</b> for one player = "last option" if it is their last recorded comfort champion in that role, "one of two" if one of two, otherwise "three or more", × how good they are on it (0.5 + pulled-in win rate), × how central it is in what they have left (games on it ÷ average games per remaining champion, kept between 0.35 and 2), × Core if Core. Safe mode shrinks a C9 player's pool to Core or 4+ game champions everywhere in the app.</li>
+        <li><b>Games still to come</b> = expected number of games after this one, given the series score (each game treated as 50/50), never more than the games left in the Bo5. At 1–1 in game 3 that is 1.5; at 2–0 it is 0.75.</li>
+        <li><b>Ban</b> = their pool loss this game − our pool loss this game × the chance we keep it ± "breaking a combo" per live combo. A contested champion we cannot take before their next pick is treated as lost with a 40% chance (60% if they pick before us), not for certain. These two numbers are staff-set defaults, not a forecast, so the cards say "medium" or "high" contest risk instead of a percentage. Banning our own last recorded pick in a role costs an extra half "last option". A champion outside their pools scores only a small patch-strength value (OP.GG-based tier 1: 0.6, tier 2: 0.3) if it fits a role they still need; if nothing scores above zero the app says the data cannot separate the options.</li>
+        <li><b>Pick</b> = comfort fit (1 + 10 × (pulled-in win rate − 0.5), × Core) + "securing a pick" × our pool loss if it got banned + their pool loss now + "their future loss" × games to come × their later pool loss − "our future cost" × games to come × our later pool loss (never below 0, at most 0.3 × fit) + combo and damage-mix bonuses. Off-pool champions are only suggested for a role where the player has no recorded comfort pick left, and their denial value counts half, so the app does not hate-pick over a comfort pick.</li>
+        <li><b>Staff intel</b>: pocket picks and scrim priorities entered under Sheet count as pool entries (as if 4 games, 3 wins, × the intel weight) and are always labelled as staff intel; a pocket pick or scrim priority on a champion already in the pool counts it as Core; a must-ban adds 2 × the intel weight to that champion's ban score.</li>
+        <li><b>If/then on the coach card</b>: the other team's five likeliest next moves are each played out, their follow-up moves added, and our best answer computed; moves that lead to the same answer are grouped on one line.</li>
+        <li><b>Series memory</b>: teams tend to re-ban the same targets across a Fearless series. Each earlier ban of a champion counts 1 if this team banned it in phase 1, 0.5 if in phase 2, and half of that again if the other team banned it. The ban suggestion adds "ban they keep repeating" × (1 − 0.5<sup>n</sup>) for that total n. Tuned on the C9–FLY series shipped with the app, so treat it as a sensible default, not a validated weight.</li>
+        <li><b>Take before ban</b>: a contested champion we can pick before the other team does gets a penalty as our ban ("secure" weight × our own pool loss), and the card shows a chip saying we could take it instead. A staff must-ban can still outweigh it.</li>
+        <li><b>Look-ahead</b> under each card = our move, any of our own picks that follow straight after, then up to two of the other team's answers. Each of our roles this leaves with no recorded comfort pick costs half a "last option".</li>
+        <li><b>Pulled-in win rate</b> = (wins + 2.5) ÷ (games + 5). <b>95% range</b> = Wilson interval on the raw record.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>Limits</h2>
+      <ul>
+        <li>Champion win, pick and ban rates and the 1–5 tier badges come from OP.GG ranked solo queue (Emerald+, all servers): TOP and JGL from patch 16.24 fetched 18 Dec 2026, MID, BOT and SUP from a cached copy of patch 16.21 (25 Oct 2026). The tier badge is DraftDesk's own ranking of those numbers within each role, not OP.GG's label; a champion needs at least 1.5% pick rate in that role to rank tier 1 or 2, and patch-strength bonuses use the tier of the role being filled. Solo queue shows the patch, not how pro teams draft.</li>
+        <li>Team data is real but frozen: the series is LCS 2026 Spring Playoffs round 1, Cloud9 vs FlyQuest, 23 May 2026, patch 16.10 (gol.gg). Bans are in their real order; within each pick phase the order of picks for games 1–4 is reconstructed, because the source lists picks by role. Pools count every official 2026 game each player played before that day (LCS Lock-In, LCS Spring, Americas Cup, EWC NA qualifier). Solo queue rates are from later patches than the series (TOP and JGL 16.24, December 2026; MID, BOT and SUP 16.21, October 2026), so patch-strength bonuses and fallbacks use information the teams did not have on 23 May. The model only knows recorded comfort pools, combos, OP.GG solo queue tiers and damage type; it does not know lane matchups, scrim results or player form beyond what the staff enter.</li>
+        <li>FlyQuest's predicted moves are the same scoring run from their side, without the look-ahead used for Cloud9's own suggestions; it is not a model of their coach.</li>
+        <li>It suggests; the coach decides. No suggestion is a forecast of who wins.</li>
+      </ul>
+    </div>
+    <div class="box"><details><summary>Why it is built this way (research and spreadsheet comparison)</summary>
+      <div class="scroll"><table class="stack rc" style="margin-top:8px">
+        <thead><tr><th>Spreadsheet trait</th><th>Keep or fix</th><th>Root cause</th><th>What DraftDesk does</th></tr></thead>
+        <tbody>
+          <tr><td>Anyone can edit any cell</td><td>Keep</td><td>Coaches trust tables they can change</td><td>Sheet tab: inline edit, paste from Excel, TSV and JSON out; weights editable</td></tr>
+          <tr><td>Locks typed in by hand</td><td>Fix</td><td>Two copies of the truth</td><td>One series log; locks, pools, combos and counts are computed from it</td></tr>
+          <tr><td>Illegal picks go unnoticed</td><td>Fix</td><td>A cell accepts any text</td><td>Fearless guard checks every game of the series and says why</td></tr>
+          <tr><td>Cost to later games is invisible</td><td>Fix</td><td>A sheet shows the present only</td><td>Picks are scored on this game and on the games likely to come, for both teams</td></tr>
+          <tr><td>Single champions, not combos</td><td>Fix</td><td>A row holds one champion</td><td>Combo sheet; combos break and complete live</td></tr>
+          <tr><td>Analyst's sheet is unreadable on stage</td><td>Fix</td><td>Same document for preparing and deciding</td><td>Coach card: one A4 page sorted into take, ban, at risk, protect</td></tr>
+          <tr><td>A tilted player is ignored</td><td>Fix</td><td>No input for the human state</td><td>Safe mode per role</td></tr>
+          <tr><td>100% from 3 games looks like a fact</td><td>Fix</td><td>No sample size</td><td>n, pulled-in estimate and 95% range on every rate</td></tr>
+        </tbody>
+      </table></div>
+      <ul style="margin-top:10px">
+        <li>Fearless forces a plan per game; Goldenglue called prep much heavier, and kkOma says games 4–5 are improvised (<a href="https://dotesports.com/league-of-legends/news/coaches-from-five-regions-explain-how-fearless-draft-transformed-lol-esports">Dot Esports</a>).</li>
+        <li>Coaches prepare combinations that can be rebuilt as pools shrink (<a href="https://dpm.lol/news/fear-no-more-first-assessment-of-fearless-draft-after-a-full-year">DPM</a>).</li>
+        <li>Coaches cannot talk to the team once the draft is over (<a href="https://www.sheepesports.com/pt/articles/sources-riot-games-weighed-potential-rule-to-allow-coaches-to-speak-during-games/en">Sheep Esports</a>).</li>
+      </ul>
+    </details></div>
+  </div>
+</section>
+</main>
+
+<style>
+/* ---- visual layer: icons, portraits, chips (v4) ---- */
+.ic{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ri{display:inline-flex;align-items:center;color:var(--mute);font-size:12px;font-weight:700}.ri span{margin-left:4px}.ri .ic{width:18px;height:18px}
+.pt{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;color:#fff;font-weight:800;letter-spacing:-.02em;flex:none;vertical-align:middle}
+.pt img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.pt.dim{filter:grayscale(1);opacity:.55}
+.pt.ghost{background:transparent!important;border:2px dashed var(--line)}
+.chip{display:inline-flex;align-items:center;padding:2px 8px 2px 6px;border-radius:99px;font-size:12.5px;line-height:1.3;background:var(--bg);border:1px solid var(--line);margin:2px 4px 2px 0;white-space:nowrap}
+.chip span{margin-left:4px}.chip.good{background:var(--okbg);border-color:var(--ok)}.chip.bad{background:var(--redbg);border-color:var(--red)}
+.slot{grid-template-columns:20px 36px minmax(0,1fr) auto;min-height:50px;padding:5px 6px}
+.slot .sl{min-width:0}.slot .c{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.now{display:flex;align-items:center;justify-content:center;border:2px dashed currentColor;color:var(--c9)}.red .slot.now{color:var(--red)}.slot.now b{margin-left:6px}
+.warnc{color:var(--red);font-weight:700}
+.team.active{box-shadow:0 0 0 3px var(--c9)}.team.red.active{box-shadow:0 0 0 3px var(--red)}
+.turn{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--c9);color:#fff;vertical-align:3px}.red .turn{background:var(--red)}
+.bans{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ban{position:relative;display:flex;align-items:center;justify-content:center;padding:2px;min-height:36px;text-decoration:none}
+.ban i{position:absolute;right:-3px;bottom:-3px;color:var(--red);background:var(--panel);border-radius:99px;line-height:0}
+.now{display:flex;align-items:center;padding:6px 14px 6px 10px;border-radius:10px;color:#fff;margin:2px 12px 2px 0}
+.now.b{background:var(--c9)}.now.r{background:var(--red)}
+.now .ic{width:26px;height:26px;stroke-width:2}.now span{margin-left:8px;display:flex;flex-direction:column;line-height:1.15}.now b{font-size:21px}.now small{font-size:12px;opacity:.9}
+.dots{flex-basis:100%;display:flex;align-items:center;margin-top:8px}
+.dots i{height:8px;flex:1;margin-right:3px;border-radius:2px;background:var(--line)}
+.dots i.b{height:5px}.dots i.done.u{background:var(--c9)}.dots i.done.o{background:var(--red)}
+.dots i.cur{outline:2px solid var(--ink);outline-offset:1px;height:10px}
+.dots s{width:8px;flex:none}
+.card .hd2{display:flex;align-items:center}.card .hd2>span:not(.pt){margin-left:10px;flex:1;min-width:0}
+.card .vb{display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--mute);text-transform:none}.card .vb .ic{margin-right:4px}
+.card .a{font-size:20px}.card.top .a{font-size:24px}
+.card kbd{align-self:flex-start}
+.card .chips{display:flex;flex-wrap:wrap;margin:6px 0 2px}
+.card .rep{display:flex;align-items:flex-start;font-size:12.5px;border-top:1px dashed var(--line);padding-top:5px;margin-top:4px}.card .rep span{margin-left:5px}.card .rep.bad{color:var(--red);font-weight:600}
+.card .k{display:flex;justify-content:space-between;align-items:center}
+.smp{display:inline-flex;align-items:center}.smp>*{margin-right:5px}.ci.mini{width:46px;min-width:46px;height:7px}.smp .low{font-size:11px}
+.whyd{margin-top:8px;font-size:13px}.whyd ol{margin:6px 0 0;padding-left:20px}.whyd li{margin-bottom:4px}
+.alert .arow{display:flex;flex-wrap:wrap;align-items:center}.alert .arow+.arow{margin-top:6px}
+.lab{display:inline-flex;align-items:center;font-weight:700;font-size:13px;margin-right:6px}.lab.ok{color:var(--ok)}.lab.no{color:var(--red)}.lab .ic{margin-right:3px}
+.cface{display:inline-flex;align-items:center;margin:2px 12px 2px 0;font-weight:700}.cface span{margin-left:6px}.cface.no .pt{box-shadow:0 0 0 2px var(--red)}.cface.ok .pt{box-shadow:0 0 0 2px var(--ok)}
+.ch{flex-direction:row;align-items:center;min-height:46px}.ch .cn{margin-left:8px;display:flex;flex-direction:column;min-width:0}
+.ch .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .x{display:flex;align-items:center;flex-wrap:wrap}.ch .x>*{margin-right:4px}.ch .x .ic{width:13px;height:13px}
+.dt{font-size:10px;font-weight:700;padding:0 4px;border-radius:4px;background:var(--line)}.dt.M{background:#ece3fb;color:#5b2ca0}.dt.P{background:#fde8d7;color:#8a3d00}.dt.X{background:var(--line)}
+.tr{font-size:10px;font-weight:800;color:var(--warn)}
+.grid{grid-template-columns:repeat(auto-fill,minmax(172px,1fr))}
+#rolef button .ic{width:18px;height:18px}
+.brow{grid-template-columns:70px minmax(0,1fr) minmax(0,1fr)}
+.brow .bar{display:flex;flex-wrap:wrap;align-items:center}.brow .bar>*{margin:2px 3px 2px 0}
+.cnt{font-weight:800;font-size:15px;min-width:20px;text-align:center}.cnt.one{color:var(--warn)}
+.pip.zero{display:inline-flex;align-items:center}.pip.zero .ic{margin-right:3px}
+.pk{display:inline-flex;align-items:center;color:var(--ok)}
+.brow .safe{margin-left:auto!important}
+.cpts{display:inline-flex}.cpts>span{margin-right:3px}
+.sum .row{margin-top:6px}.sum .row>b{margin-right:6px;font-size:13px}.sum h3{display:flex;align-items:center}.sum h3 .ic{margin-right:6px}
+.nodata{display:flex;align-items:center}.nodata .ic{margin-right:6px}
+.dmg{display:flex;align-items:center}.dmg .ic{margin-right:5px}
+body.focus .pick,body.focus .budget,body.focus .combos,body.focus .note,body.focus .whyd{display:none}
+body.focus .move{border-width:2px}
+[data-act=focus][aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:640px){.card .a{font-size:18px}.card.top .a{font-size:20px}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .dt.M{background:#3a2a55;color:#d9c6ff}:root:not([data-theme=light]) .dt.P{background:#4a2d14;color:#ffd2ad}}
+.rep1{display:flex;align-items:flex-start;font-size:14px;padding:8px 10px;border-radius:10px;margin-bottom:8px;background:var(--bg);border:1px solid var(--line)}.rep1 span{margin-left:6px}.rep1.bad{background:var(--redbg);border-color:var(--red)}.rep1 .ic{width:18px;height:18px;color:var(--red)}
+
+.phd{margin-bottom:10px}.phd select{min-height:34px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));grid-gap:12px;gap:12px}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pcard.u{border-top:4px solid var(--c9)}.pcard.o{border-top:4px solid var(--red)}
+.pch{display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.pch .ri .ic{width:22px;height:22px}.pch .nm{margin-left:8px;flex:1;min-width:0}.pch .nm b{font-size:16px}.pch .nm small{display:block;color:var(--mute);font-size:12px}
+.pch .left{text-align:center;font-weight:800;font-size:20px;line-height:1}.pch .left small{display:block;font-size:10px;color:var(--mute);font-weight:600}
+.rid{display:flex;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.rid input{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:4px 8px;background:var(--bg);font-size:14px;margin-right:8px}
+.rid a,.oglinks a,.prow a{color:var(--c9);font-weight:700;text-decoration:none;white-space:nowrap}
+.prow{display:grid;grid-template-columns:32px minmax(0,1fr) 92px 44px;grid-gap:8px;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.prow:last-child{border:0}.prow.gone{opacity:.45}.prow .cn b{display:block;font-size:14px}.prow .cn small{display:flex;align-items:center;white-space:nowrap;overflow:hidden}.prow .cn small{color:var(--mute)}
+.wlb{display:flex;height:16px;border-radius:4px;overflow:hidden;font-size:10px;font-weight:700;color:#fff;background:var(--line)}
+.wlb span{display:flex;align-items:center;padding:0 4px}.wlb .w{background:#4a8fe2}.wlb .l{background:#e45b6b;justify-content:flex-end}
+.prow .wrp{text-align:right;font-weight:800}.hi{color:#d1443f}.lo{color:var(--mute)}
+.pmeta{padding:8px 12px;background:var(--bg);font-size:12px}.pmeta b{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+.pmeta .row a{display:inline-flex;align-items:center;margin-right:10px;color:var(--ink);text-decoration:none}.pmeta .row a .pt{margin-right:4px}
+.tb{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;font-size:10px;font-weight:800;color:#fff;margin-right:4px;flex:none}
+.tb.t1{background:#e84057}.tb.t2{background:#d58c0f}.tb.t3{background:#3e9b6d}.tb.t4{background:#4a7fb5}.tb.t5{background:#7b8794}
+.wr{font-size:10.5px;font-weight:700}.wr.hi{color:#d1443f}.wr.lo{color:var(--mute)}
+.sq{display:flex;align-items:center;font-size:11.5px;color:var(--mute);font-weight:600;margin-top:2px}
+.ogp{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ogh{display:flex;align-items:center;padding:8px 10px;background:var(--bg)}.ogh>div{margin-left:10px}.ogh b{font-size:17px}
+.ogc{display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px;border-top:1px solid var(--line)}.ogc>*{margin-right:10px}
+.st3{display:inline-flex}.st3>span{display:flex;flex-direction:column;align-items:center;margin-right:12px;line-height:1.1}.st3 b{font-size:14px}.st3 small{font-size:10px;color:var(--mute)}
+.oglinks a{margin-right:10px;font-size:13px}
+.chip.theirs{border-color:var(--red)}
+</style>
+<script>
+{
+var ROLES=['TOP','JGL','MID','BOT','SUP'];
+var RL={T:'TOP',J:'JGL',M:'MID',B:'BOT',S:'SUP'};
+/* name:roles:damage (P physical, M magic, X mixed) */
+var CH=("Aatrox:T:P,Ahri:M:M,Akali:MT:M,Akshan:MT:P,Alistar:S:U,Ambessa:TJ:P,Amumu:JS:M,Anivia:M:M,Annie:MS:M,Aphelios:B:P,Ashe:BS:P,Aurelion Sol:M:M,Aurora:TM:M,Azir:M:M,Bard:S:U,Bel'Veth:J:P,Blitzcrank:S:U,Brand:JS:M,Braum:S:U,Briar:J:P,Caitlyn:B:P,Camille:T:P,Cassiopeia:M:M,Cho'Gath:T:M,Corki:MB:X,Darius:T:P,Diana:JM:M,Draven:B:P,Dr. Mundo:T:X,Ekko:JM:M,Elise:J:M,Evelynn:J:M,Ezreal:B:X,Fiddlesticks:J:M,Fiora:T:P,Fizz:M:M,Galio:MS:M,Gangplank:T:P,Garen:T:P,Gnar:T:P,Gragas:TJS:M,Graves:J:P,Gwen:T:M,Hecarim:J:P,Heimerdinger:MS:M,Hwei:M:M,Illaoi:T:P,Irelia:TM:P,Ivern:J:M,Janna:S:U,Jarvan IV:J:P,Jax:T:X,Jayce:TM:P,Jhin:B:P,Jinx:B:P,Kai'Sa:B:X,Kalista:B:P,Karma:SM:M,Karthus:J:M,Kassadin:M:M,Katarina:M:M,Kayle:T:X,Kayn:J:P,Kennen:T:M,Kha'Zix:J:P,Kindred:J:P,Kled:T:P,Kog'Maw:B:X,K'Sante:T:P,Locke:M:X,LeBlanc:M:M,Lee Sin:J:P,Leona:S:U,Lillia:J:M,Lissandra:M:M,Lucian:BM:P,Lulu:S:U,Lux:SM:M,Malphite:T:M,Malzahar:M:M,Maokai:JS:U,Master Yi:J:P,Mel:MS:M,Milio:S:U,Miss Fortune:B:P,Mordekaiser:T:M,Morgana:SJ:M,Naafiri:JM:P,Nami:S:M,Nasus:T:P,Nautilus:S:U,Neeko:SM:M,Nidalee:J:M,Nilah:B:P,Nocturne:J:P,Nunu & Willump:J:M,Olaf:TJ:P,Orianna:M:M,Ornn:T:U,Pantheon:JS:P,Poppy:JS:P,Pyke:S:P,Qiyana:MJ:P,Quinn:T:P,Rakan:S:U,Rammus:J:U,Rek'Sai:J:P,Rell:S:U,Renata Glasc:S:U,Renekton:T:P,Rengar:J:P,Riven:T:P,Rumble:TM:M,Ryze:M:M,Samira:B:P,Sejuani:J:U,Senna:SB:P,Seraphine:SB:M,Sett:T:P,Shaco:J:X,Shen:T:M,Shyvana:J:X,Singed:T:M,Sion:T:P,Sivir:B:P,Skarner:JT:P,Smolder:BM:P,Sona:S:M,Soraka:S:U,Swain:SM:M,Sylas:MT:M,Syndra:M:M,Tahm Kench:ST:U,Taliyah:MJ:M,Talon:MJ:P,Taric:S:U,Teemo:T:M,Thresh:S:U,Tristana:BM:P,Trundle:JT:P,Tryndamere:T:P,Twisted Fate:M:M,Twitch:B:P,Udyr:JT:X,Urgot:T:P,Varus:B:X,Vayne:B:P,Veigar:M:M,Vel'Koz:SM:M,Vex:M:M,Vi:J:P,Viego:J:P,Viktor:M:M,Vladimir:MT:M,Volibear:JT:X,Warwick:JT:X,Wukong:JT:P,Xayah:B:P,Xerath:MS:M,Xin Zhao:J:P,Yasuo:MB:P,Yone:MT:P,Yorick:T:P,Yunara:B:P,Yuumi:S:U,Zaahen:TJ:P,Zac:JT:M,Zed:MJ:P,Zeri:B:P,Ziggs:BM:M,Zilean:S:M,Zoe:M:M,Zyra:JS:M").split(',').map(function(s){var a=s.split(':');return{n:a[0],r:a[1].split('').map(function(x){return RL[x]}),d:a[2]}});
+var CMAP={};CH.forEach(function(c){CMAP[c.n]=c});
+/* OP.GG snapshot: Ranked Solo/Duo, Emerald+, all servers. champion|win%|pick%|ban% (ban blank where the page had none) */
+var OPGG_META={TOP:'patch 16.24 · fetched 18 Dec 2026',JGL:'patch 16.24 · fetched 18 Dec 2026',MID:'patch 16.21 · cached copy 25 Oct 2026',BOT:'patch 16.21 · cached copy 25 Oct 2026',SUP:'patch 16.21 · cached copy 25 Oct 2026'};
+var OPGG_RAW={
+TOP:"Malphite|51.42|6.88|17.97,Garen|50.51|7.37|5.13,Fiora|51.11|4.61|6.68,Zaahen|51.40|3.84|1.47,Gangplank|50.64|5.29|9.64,Sett|50.55|5.37|2.57,Camille|50.58|4.87|1.88,Darius|49.79|6.78|14.25,Jax|49.75|6.51|10.39,Kayle|51.52|2.48|1.78,Aatrox|49.68|6.51|6.87,Ornn|50.81|3.52|0.51,Dr. Mundo|50.71|3.59|2.38,Shen|50.95|3.18|0.61,Renekton|49.84|5.84|4.50,Sion|50.59|3.61|3.01,Teemo|50.51|3.78|6.80,Mordekaiser|49.91|5.17|7.76,Singed|51.41|2.20|0.67,Nasus|50.74|3.03|6.13,Olaf|50.54|3.45|4.02,Illaoi|51.09|2.40|5.37,Yone|48.94|6.99|13.12,Irelia|49.71|4.39|14.43,Warwick|51.78|1.45|1.43,Urgot|51.00|2.11|0.72,Pantheon|50.15|3.21|3.10,Cho'Gath|50.35|2.67|6.82,Kled|51.14|1.80|0.89,Volibear|49.61|4.16|1.95,Gwen|50.22|2.85|3.76,Akali|49.55|3.18|19.64,Kennen|50.35|2.44|1.94,Gragas|50.17|2.61|0.82,Anivia|52.36|0.71|2.17,Poppy|51.48|1.15|3.30,Tryndamere|49.82|2.80|2.60,Yorick|49.26|3.11|5.55,Zed|50.42|1.00|24.40,Riven|49.21|2.76|1.56,Ambessa|48.41|4.22|4.59,Tahm Kench|49.99|1.69|2.09,Jayce|47.78|5.46|8.82,Gnar|48.45|4.04|1.55,Yasuo|48.36|2.89|26.60,Zac|51.85|0.50|0.97,Vayne|49.30|1.74|4.21,Aurora|50.91|0.68|1.32,Quinn|50.38|0.90|0.90,Ryze|50.53|0.81|0.42,Vladimir|49.57|1.28|6.58,K'Sante|47.52|4.07|2.76,Lissandra|50.84|0.51|3.95,Heimerdinger|49.30|1.13|2.07,Sylas|48.77|1.09|16.39",
+JGL:"Sion|55.11|4.64|3.02,Jarvan IV|50.48|8.26|2.18,Lillia|51.59|4.78|6.34,Lee Sin|48.87|13.09|16.61,Cho'Gath|51.27|4.42|6.84,Viego|49.79|8.58|6.57,Wukong|50.84|5.34|5.08,Graves|49.33|7.77|7.70,Nocturne|50.25|4.97|8.62,Zyra|52.16|2.04|5.42,Sylas|49.42|6.10|16.99,Shyvana|51.10|3.34|3.84,Talon|49.93|5.13|8.84,Zac|51.61|2.49|1.07,Bel'Veth|51.16|3.00|4.80,Naafiri|50.08|4.38|11.39,Hecarim|49.78|5.10|9.23,Kayn|49.32|6.08|4.93,Kha'Zix|49.46|5.59|3.43,Rek'Sai|52.41|1.47|0.53,Ekko|49.87|4.32|4.91,Kindred|50.73|2.99|2.00,Master Yi|49.50|4.81|13.83,Shaco|49.65|4.13|17.92,Elise|50.56|2.98|2.09,Taliyah|50.65|2.73|2.04,Zaahen|52.01|1.42|1.41,Fiddlesticks|51.46|1.86|1.11,Briar|50.02|3.45|7.59,Vi|49.17|5.20|1.95,Warwick|50.39|2.81|1.48,Evelynn|50.36|2.85|2.56,Nidalee|50.44|2.57|2.19,Rammus|51.78|1.37|3.16,Xin Zhao|50.30|2.68|0.58,Diana|49.79|3.15|3.40,Sejuani|50.61|2.09|0.28,Ivern|51.41|1.39|0.41,Amumu|50.70|1.85|0.88,Udyr|50.49|1.75|0.97,Nunu & Willump|50.17|2.02|0.57,Aatrox|51.30|1.06|6.65,Rengar|48.15|4.34|8.60,Darius|51.29|0.87|13.76,Qiyana|47.45|4.64|10.92,Skarner|50.49|1.09|0.27,Gragas|50.97|0.84|0.78,Volibear|50.36|1.04|1.88,Gwen|50.28|1.05|3.69,Dr. Mundo|50.62|0.90|2.26,Trundle|51.34|0.59|0.43,Quinn|49.61|0.83|0.89,Zed|46.43|2.51|25.05,Jayce|45.65|4.33|8.82,Karthus|48.04|1.38|1.00",
+MID:"Ahri|51.27|9.85|,Ekko|51.83|5.33|,Yasuo|50.15|9.27|,Lissandra|51.47|5.32|,Twisted Fate|51.51|5.14|,Xerath|51.55|4.09|,Fizz|51.13|4.93|,Katarina|50.52|6.51|,Vex|52.03|3.11|,Yone|49.74|8.35|,Syndra|50.11|7.82|,Vladimir|51.22|4.16|,LeBlanc|50.51|5.41|,Locke|49.70|6.86|,Zed|49.31|8.12|,Malzahar|50.10|5.00|,Lux|50.58|3.84|,Akali|48.92|7.74|,Diana|50.70|3.44|,Aurora|51.29|2.50|,Hwei|50.44|3.65|,Gwen|53.98|0.51|,Veigar|50.52|3.11|,Kassadin|50.59|2.95|,Sylas|48.34|6.72|,Zoe|50.28|2.94|,Anivia|50.75|2.23|,Vel'Koz|51.97|1.15|,Taliyah|50.83|2.01|,Akshan|50.52|2.27|,Galio|49.31|3.90|,Talon|50.55|1.72|,Annie|50.81|1.69|,Gragas|52.85|0.55|,Viktor|47.70|7.06|,Aurelion Sol|50.70|1.59|,Pantheon|51.10|1.09|,Swain|51.30|0.80|,Qiyana|48.51|2.76|,Irelia|48.12|2.92|,Orianna|47.65|4.01|,Garen|51.13|0.52|,Malphite|49.67|0.78|,Kog'Maw|50.17|0.73|,Kayle|50.64|0.53|,Sion|50.34|0.61|,Brand|50.03|0.61|,Ryze|47.14|2.56|,Ziggs|49.80|0.60|,Nasus|49.36|0.67|,Azir|47.17|2.15|,Naafiri|49.06|0.67|,Cassiopeia|47.36|1.12|,Jayce|47.46|0.76|,Mel|45.58|1.89|",
+BOT:"Jinx|51.06|14.14|,Xayah|51.88|7.10|,Kai'Sa|50.00|20.56|,Jhin|49.79|18.54|,Miss Fortune|50.67|9.41|,Yasuo|52.05|2.47|,Twitch|51.08|5.62|,Kog'Maw|52.43|2.46|,Sivir|51.02|4.43|,Karthus|53.96|0.66|,Tristana|49.82|8.34|,Vel'Koz|53.64|0.77|,Zeri|50.62|4.81|,Yunara|49.53|8.43|,Aphelios|49.58|8.07|,Veigar|52.60|1.10|,Lux|52.79|0.89|,Caitlyn|48.30|12.71|,Lucian|49.15|8.78|,Hwei|52.55|1.00|,Nilah|52.28|1.16|,Ziggs|51.64|1.68|,Xerath|52.55|0.77|,Ashe|49.36|5.63|,Katarina|51.93|0.97|,Swain|52.04|1.00|,Syndra|52.02|0.88|,Samira|49.85|3.71|,Smolder|49.57|4.23|,Draven|49.39|4.38|,Kalista|49.61|4.02|,Aurelion Sol|52.27|0.64|,Varus|49.04|4.29|,Viktor|49.80|1.99|,Vayne|49.02|3.52|,Ezreal|46.60|11.73|,Corki|48.65|1.95|,Seraphine|50.37|0.51|,Mel|46.52|0.59|",
+SUP:"Thresh|51.85|15.33|,Leona|51.88|8.34|,Blitzcrank|51.48|7.92|,Braum|52.09|5.57|,Rell|52.31|4.05|,Nami|50.53|8.93|,Lulu|49.63|12.10|,Alistar|51.22|5.88|,Janna|51.48|5.17|,Soraka|51.28|4.79|,Seraphine|50.62|6.48|,Senna|50.87|5.70|,Nautilus|49.27|10.15|,Vel'Koz|51.52|3.35|,Rakan|51.07|4.04|,Milio|49.86|6.52|,Pyke|49.40|6.11|,Sona|51.36|2.66|,Zilean|51.12|2.84|,Karma|48.94|7.20|,Morgana|49.76|4.23|,Lux|48.97|6.43|,Taric|52.13|1.27|,Bard|49.12|4.45|,Maokai|50.99|1.65|,Poppy|50.73|1.69|,Zyra|49.73|2.62|,Yuumi|47.77|5.64|,Amumu|51.86|0.79|,Renata Glasc|50.10|1.79|,Tahm Kench|49.44|2.30|,Brand|48.99|2.36|,Xerath|48.27|2.91|,Pantheon|47.56|3.58|,Swain|48.14|2.76|,Hwei|50.98|0.63|,Galio|50.20|0.84|,LeBlanc|49.31|0.84|,Neeko|48.17|1.62|,Elise|49.41|0.75|,Shaco|48.01|1.19|,Zoe|48.04|0.87|,Sylas|46.24|1.32|,Shen|47.66|0.84|,Camille|46.59|1.14|,Ashe|45.05|0.78|,Mel|41.91|0.57|"};
+var OG={};/* OG[champ][role]={wr,pr,br,t} */
+(function(){for(var r in OPGG_RAW){var rows=OPGG_RAW[r].split(',').map(function(s){var a=s.split('|');return{c:a[0],wr:+a[1],pr:+a[2],br:a[3]===''?null:+a[3]}});
+ rows.forEach(function(x){x.s=(x.wr-50)+.25*x.pr+.1*(x.br||0)});var sorted=rows.slice().sort(function(a,b){return b.s-a.s});var n=sorted.length;
+ sorted.forEach(function(x,i){var q=i/n;x.t=q<.08?1:q<.25?2:q<.55?3:q<.8?4:5;if(x.pr<1.5&&x.t<3)x.t=3;(OG[x.c]=OG[x.c]||{})[r]=x})}})();
+var OGPOS={TOP:'top',JGL:'jungle',MID:'mid',BOT:'adc',SUP:'support'};
+function ogKey(n){return ddId(n).toLowerCase()}
+function ogUrl(n,r,kind){return'https://op.gg/lol/champions/'+ogKey(n)+'/'+(kind||'build')+(r?'/'+OGPOS[r]:'')}
+function ogBest(n){var o=OG[n];if(!o)return null;var b=null;for(var r in o)if(!b||o[r].t<b.d.t||(o[r].t===b.d.t&&o[r].pr>b.d.pr))b={r:r,d:o[r]};return b}
+function tb(t){return t?'<span class="tb t'+t+'" title="DraftDesk tier '+t+' from OP.GG solo queue stats">'+t+'</span>':''}
+
+var TIER={};for(var tc in OG){var bb=ogBest(tc);if(bb&&bb.d.t===1)TIER[tc]='S';else if(bb&&bb.d.t===2)TIER[tc]='A'}
+var TEAMS0={C9:{name:'Cloud9',short:'C9',p:{TOP:'Thanatos',JGL:'Blaber',MID:'APA',BOT:'Zven',SUP:'Vulcan'}},FLY:{name:'FlyQuest',short:'FLY',p:{TOP:'Gakgos',JGL:'Gryffinn',MID:'Quad',BOT:'Massu',SUP:'Cryogen'}}};
+var POOL0=[["C9", "TOP", "Renekton", 11, 6], ["C9", "TOP", "K'Sante", 10, 5], ["C9", "TOP", "Gnar", 9, 7], ["C9", "TOP", "Aurora", 4, 4], ["C9", "TOP", "Gwen", 4, 3], ["C9", "TOP", "Rumble", 4, 1], ["C9", "TOP", "Ambessa", 4, 2], ["C9", "TOP", "Sion", 3, 3], ["C9", "TOP", "Rek'Sai", 2, 1], ["C9", "TOP", "Varus", 1, 0], ["C9", "TOP", "Ornn", 1, 1], ["C9", "TOP", "Vayne", 1, 1], ["C9", "TOP", "Zaahen", 1, 1], ["C9", "JGL", "Jarvan IV", 8, 6], ["C9", "JGL", "Sejuani", 6, 4], ["C9", "JGL", "Wukong", 6, 3], ["C9", "JGL", "Pantheon", 6, 5], ["C9", "JGL", "Nocturne", 5, 3], ["C9", "JGL", "Xin Zhao", 4, 2], ["C9", "JGL", "Vi", 4, 1], ["C9", "JGL", "Ambessa", 3, 3], ["C9", "JGL", "Malphite", 3, 2], ["C9", "JGL", "Trundle", 2, 1], ["C9", "JGL", "Nidalee", 2, 1], ["C9", "JGL", "Aatrox", 1, 0], ["C9", "JGL", "Poppy", 1, 1], ["C9", "JGL", "Kha'Zix", 1, 1], ["C9", "JGL", "Dr. Mundo", 1, 0], ["C9", "JGL", "Maokai", 1, 1], ["C9", "JGL", "Zaahen", 1, 1], ["C9", "MID", "Annie", 10, 5], ["C9", "MID", "Taliyah", 8, 5], ["C9", "MID", "Ryze", 6, 3], ["C9", "MID", "Cassiopeia", 5, 3], ["C9", "MID", "Orianna", 5, 4], ["C9", "MID", "Azir", 5, 2], ["C9", "MID", "Viktor", 3, 3], ["C9", "MID", "Ziggs", 3, 3], ["C9", "MID", "Twisted Fate", 2, 2], ["C9", "MID", "Galio", 2, 1], ["C9", "MID", "Sion", 1, 1], ["C9", "MID", "Anivia", 1, 0], ["C9", "MID", "Ahri", 1, 1], ["C9", "MID", "Aurelion Sol", 1, 0], ["C9", "MID", "Aurora", 1, 1], ["C9", "MID", "Neeko", 1, 1], ["C9", "BOT", "Corki", 12, 10], ["C9", "BOT", "Varus", 8, 5], ["C9", "BOT", "Yunara", 8, 4], ["C9", "BOT", "Sivir", 6, 4], ["C9", "BOT", "Ezreal", 5, 2], ["C9", "BOT", "Ashe", 3, 3], ["C9", "BOT", "Caitlyn", 3, 1], ["C9", "BOT", "Aphelios", 3, 1], ["C9", "BOT", "Kalista", 2, 2], ["C9", "BOT", "Senna", 1, 1], ["C9", "BOT", "Jhin", 1, 1], ["C9", "BOT", "Smolder", 1, 0], ["C9", "BOT", "Mel", 1, 0], ["C9", "BOT", "Lucian", 1, 1], ["C9", "SUP", "Nami", 9, 6], ["C9", "SUP", "Neeko", 7, 4], ["C9", "SUP", "Bard", 7, 6], ["C9", "SUP", "Seraphine", 5, 5], ["C9", "SUP", "Karma", 5, 0], ["C9", "SUP", "Lulu", 5, 2], ["C9", "SUP", "Nautilus", 4, 3], ["C9", "SUP", "Alistar", 4, 2], ["C9", "SUP", "Rakan", 3, 3], ["C9", "SUP", "Renata Glasc", 2, 2], ["C9", "SUP", "Thresh", 2, 1], ["C9", "SUP", "Leona", 1, 0], ["C9", "SUP", "Braum", 1, 1], ["FLY", "TOP", "Sion", 10, 2], ["FLY", "TOP", "Rumble", 7, 3], ["FLY", "TOP", "K'Sante", 7, 4], ["FLY", "TOP", "Jayce", 5, 4], ["FLY", "TOP", "Ambessa", 4, 3], ["FLY", "TOP", "Gnar", 3, 1], ["FLY", "TOP", "Anivia", 2, 1], ["FLY", "TOP", "Ornn", 2, 1], ["FLY", "TOP", "Yorick", 2, 2], ["FLY", "TOP", "Aurora", 2, 1], ["FLY", "TOP", "Gwen", 1, 1], ["FLY", "TOP", "Aatrox", 1, 0], ["FLY", "TOP", "Galio", 1, 1], ["FLY", "TOP", "Olaf", 1, 0], ["FLY", "JGL", "Pantheon", 7, 5], ["FLY", "JGL", "Dr. Mundo", 5, 3], ["FLY", "JGL", "Ambessa", 4, 3], ["FLY", "JGL", "Shen", 4, 3], ["FLY", "JGL", "Nocturne", 4, 2], ["FLY", "JGL", "Nasus", 3, 3], ["FLY", "JGL", "Jarvan IV", 3, 1], ["FLY", "JGL", "Wukong", 3, 1], ["FLY", "JGL", "Trundle", 3, 1], ["FLY", "JGL", "Xin Zhao", 2, 0], ["FLY", "JGL", "Vi", 2, 0], ["FLY", "JGL", "Volibear", 2, 2], ["FLY", "JGL", "Naafiri", 1, 0], ["FLY", "JGL", "Sejuani", 1, 0], ["FLY", "JGL", "Aatrox", 1, 0], ["FLY", "JGL", "Gwen", 1, 0], ["FLY", "JGL", "Zaahen", 1, 0], ["FLY", "JGL", "Qiyana", 1, 0], ["FLY", "MID", "Annie", 7, 5], ["FLY", "MID", "Viktor", 6, 3], ["FLY", "MID", "Hwei", 6, 3], ["FLY", "MID", "Orianna", 5, 4], ["FLY", "MID", "Cassiopeia", 4, 2], ["FLY", "MID", "Aurora", 3, 2], ["FLY", "MID", "Azir", 3, 1], ["FLY", "MID", "Sylas", 3, 1], ["FLY", "MID", "Ahri", 2, 0], ["FLY", "MID", "Syndra", 2, 1], ["FLY", "MID", "Ryze", 2, 0], ["FLY", "MID", "Taliyah", 2, 1], ["FLY", "MID", "Anivia", 1, 0], ["FLY", "MID", "Xerath", 1, 1], ["FLY", "MID", "Akali", 1, 0], ["FLY", "BOT", "Jhin", 7, 2], ["FLY", "BOT", "Ezreal", 7, 5], ["FLY", "BOT", "Corki", 6, 3], ["FLY", "BOT", "Ashe", 6, 2], ["FLY", "BOT", "Varus", 4, 2], ["FLY", "BOT", "Caitlyn", 4, 3], ["FLY", "BOT", "Aphelios", 3, 2], ["FLY", "BOT", "Senna", 2, 2], ["FLY", "BOT", "Lucian", 2, 1], ["FLY", "BOT", "Smolder", 1, 1], ["FLY", "BOT", "Sivir", 1, 0], ["FLY", "BOT", "Yunara", 1, 1], ["FLY", "BOT", "Kai'Sa", 1, 0], ["FLY", "BOT", "Miss Fortune", 1, 0], ["FLY", "BOT", "Kalista", 1, 0], ["FLY", "BOT", "Sion", 1, 0], ["FLY", "SUP", "Nami", 8, 4], ["FLY", "SUP", "Bard", 7, 5], ["FLY", "SUP", "Seraphine", 6, 3], ["FLY", "SUP", "Lulu", 5, 2], ["FLY", "SUP", "Karma", 5, 4], ["FLY", "SUP", "Neeko", 4, 1], ["FLY", "SUP", "Alistar", 4, 0], ["FLY", "SUP", "Nautilus", 3, 2], ["FLY", "SUP", "Milio", 1, 1], ["FLY", "SUP", "Sona", 1, 0], ["FLY", "SUP", "Renata Glasc", 1, 0], ["FLY", "SUP", "Senna", 1, 0], ["FLY", "SUP", "Rell", 1, 1], ["FLY", "SUP", "Thresh", 1, 1]].map(function(r,i){return{id:i+1,team:r[0],role:r[1],champ:r[2],g:r[3],w:r[4],tier:'auto',note:''}});
+var COMBO0=[["C9", "Corki + Nami bot lane", "Corki, Nami", "7 games, 5 wins"], ["C9", "Yunara + Lulu bot lane", "Yunara, Lulu", "5 games, 2 wins"], ["C9", "Aurora + Jarvan IV top-jungle", "Aurora, Jarvan IV", "3 games, 3 wins"], ["C9", "Taliyah + Vi mid-jungle", "Taliyah, Vi", "3 games, 1 win"], ["C9", "Sejuani + Nami jungle-support", "Sejuani, Nami", "3 games, 2 wins"], ["FLY", "Corki + Nami bot lane", "Corki, Nami", "6 games, 3 wins"], ["FLY", "Ashe + Seraphine bot lane", "Ashe, Seraphine", "5 games, 2 wins"], ["FLY", "Caitlyn + Bard bot lane", "Caitlyn, Bard", "4 games, 3 wins"], ["FLY", "Pantheon + Bard jungle-support", "Pantheon, Bard", "4 games, 4 wins"], ["FLY", "Dr. Mundo + Nami jungle-support", "Dr. Mundo, Nami", "3 games, 2 wins"]].map(function(r,i){return{id:i+1,team:r[0],name:r[1],champs:r[2],note:r[3]}});
+function blankGame(){return{first:'C9',c9:'blue',w:null,a:[],ro:{},redo:[]}}
+var SERIES0=[{"first": "FLY", "c9": "red", "w": "C9", "ro": {"Rumble": "TOP", "Xin Zhao": "JGL", "Viktor": "MID", "Lucian": "BOT", "Milio": "SUP", "Sion": "TOP", "Lee Sin": "JGL", "Cassiopeia": "MID", "Corki": "BOT", "Nami": "SUP"}, "redo": [], "a": ["Orianna", "Varus", "Nautilus", "Ambessa", "Jarvan IV", "Karma", "Lucian", "Corki", "Nami", "Milio", "Rumble", "Cassiopeia", "Shen", "Aurora", "Nocturne", "Vi", "Lee Sin", "Viktor", "Xin Zhao", "Sion"]}, {"first": "C9", "c9": "blue", "w": "C9", "ro": {"Yorick": "TOP", "Naafiri": "JGL", "Annie": "MID", "Ashe": "BOT", "Seraphine": "SUP", "Jayce": "TOP", "Jarvan IV": "JGL", "Ryze": "MID", "Caitlyn": "BOT", "Bard": "SUP"}, "redo": [], "a": ["Orianna", "Ziggs", "Karma", "Varus", "Ambessa", "Anivia", "Ashe", "Caitlyn", "Bard", "Seraphine", "Annie", "Ryze", "Wukong", "Twisted Fate", "Nocturne", "Hwei", "Jarvan IV", "Naafiri", "Yorick", "Jayce"]}, {"first": "C9", "c9": "blue", "w": "FLY", "ro": {"Twisted Fate": "TOP", "Ambessa": "JGL", "Hwei": "MID", "Senna": "BOT", "Nautilus": "SUP", "K'Sante": "TOP", "Shyvana": "JGL", "Sylas": "MID", "Sivir": "BOT", "Lulu": "SUP"}, "redo": [], "a": ["Orianna", "Ziggs", "Karma", "Nocturne", "Anivia", "Varus", "Twisted Fate", "Sivir", "Lulu", "Nautilus", "Senna", "Sylas", "Vayne", "Nasus", "Renekton", "Gnar", "Shyvana", "Ambessa", "Hwei", "K'Sante"]}, {"first": "FLY", "c9": "red", "w": "FLY", "ro": {"Quinn": "TOP", "Nocturne": "JGL", "Taliyah": "MID", "Ezreal": "BOT", "Neeko": "SUP", "Renekton": "TOP", "Wukong": "JGL", "Aurora": "MID", "Yunara": "BOT", "Karma": "SUP"}, "redo": [], "a": ["Orianna", "Anivia", "Varus", "Nasus", "Ziggs", "Shen", "Ezreal", "Yunara", "Karma", "Nocturne", "Neeko", "Aurora", "Ahri", "Jhin", "Gnar", "Miss Fortune", "Wukong", "Taliyah", "Quinn", "Renekton"]}, {"first": "FLY", "c9": "red", "w": null, "ro": {}, "redo": [], "a": []}];
+var W0={last:3,two:1.5,more:.5,core:1.3,fut:.5,own:.25,secure:.5,combo:1.5,deny:.75,dmg:.4,rep:1,intel:1};
+var WL=[['last','Pool loss: last option'],['two','Pool loss: one of two'],['more','Pool loss: three or more'],['core','Core tier multiplier'],['fut','Their future loss weight'],['own','Our future cost weight'],['secure','Securing a pick before a ban'],['combo','Completing our combo'],['deny','Breaking a combo'],['dmg','Fixing damage mix'],['rep','Ban they keep repeating this series'],['intel','Staff intel (scrim, pocket, must-ban)']];
+var ORDER=['Fb','Sb','Fb','Sb','Fb','Sb','Fp','Sp','Sp','Fp','Fp','Sp','Sb','Fb','Sb','Fb','Sp','Fp','Fp','Sp'].map(function(x){return{t:x[0],k:x[1]==='b'?'ban':'pick'}});
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function $(id){return document.getElementById(id)}
+function other(t){return t==='C9'?'FLY':'C9'}
+function P(t,r){return S.teams[t].p[r]}
+function SN(t){return S.teams[t].short}
+function TN(t){return S.teams[t].name}
+function pct(v){return Math.round(v*100)+'%'}
+function hot(){return window.claude&&window.claude.hot}
+
+var S;
+function fresh(){return{sample:false,real:true,v:3,teams:clone(TEAMS0),series:clone(SERIES0),cur:4,pool:clone(POOL0),combos:clone(COMBO0),intel:[],nextI:1,safe:{},w:clone(W0),nextId:POOL0.length+1,nextC:COMBO0.length+1}}
+function validSeries(x){if(!x||!x.series||x.series.length!==5||!x.pool||!x.pool.length)return false;var picked={};for(var gi=0;gi<5;gi++){var g=x.series[gi];if(!g||!g.a||g.a.length>20||(g.first!=='C9'&&g.first!=='FLY')||(g.w&&g.w!=='C9'&&g.w!=='FLY'))return false;var seen={};for(var i=0;i<g.a.length;i++){var c=g.a[i];if(!CMAP[c]||seen[c])return false;seen[c]=1;if(ORDER[i].k==='pick'){if(picked[c])return false;picked[c]=1}}}return x.pool.every(function(p){return CMAP[p.champ]&&ROLES.indexOf(p.role)>=0&&p.g>=0&&p.w>=0&&p.w<=p.g})&&(!x.intel||x.intel.every(function(i){return CMAP[i.champ]&&ROLES.indexOf(i.role)>=0&&ITAG[i.tag]}))}
+function load(d){var x=d&&d.series&&validSeries(d)?d:null;if(!x){try{x=JSON.parse(localStorage.getItem('draftdesk_v4')||'null')}catch(e){x=null}}S=x&&x.series&&x.v===3?x:fresh();fix()}
+function clean(v){return String(v==null?'':v).replace(/[<>&"']/g,'').slice(0,40)}
+function fix(){if(!S.teams)S.teams=clone(TEAMS0);['C9','FLY'].forEach(function(t){var T=S.teams[t];T.name=clean(T.name)||t;T.short=clean(T.short).slice(0,5)||t;ROLES.forEach(function(r){T.p[r]=clean(T.p[r])||r})});if(!S.combos)S.combos=[];if(!S.intel)S.intel=[];if(!S.nextI)S.nextI=1;S.intel=S.intel.filter(function(i){return i&&CMAP[i.champ]&&(i.team==='C9'||i.team==='FLY')});if(!S.safe)S.safe={};if(!S.w)S.w={};for(var k in W0)if(typeof S.w[k]!=='number')S.w[k]=W0[k];S.series.forEach(function(g){if(!g.ro)g.ro={};if(!g.redo)g.redo=[]});if(!S.nextId)S.nextId=1;if(!S.ids)S.ids={C9:{},FLY:{}};if(!S.region)S.region='na';if(!S.nextC)S.nextC=1}
+var saveOk=true;
+function save(){try{localStorage.setItem('draftdesk_v4',JSON.stringify(S));saveOk=true}catch(e){saveOk=false}var b=$('banner');b.style.display=saveOk?'none':'block';b.textContent=saveOk?'':'This browser is not saving your changes (private mode or storage blocked). Use Sheet → Copy everything as JSON before closing the page.'}
+
+/* ---------- derived state: everything comes from S.series ---------- */
+function G(){return S.series[S.cur]}
+function actor(g,i){return ORDER[i].t==='F'?g.first:other(g.first)}
+function wins(upto){var s={C9:0,FLY:0};for(var i=0;i<upto;i++){if(s.C9>=3||s.FLY>=3)break;var w=S.series[i].w;if(w)s[w]++}return s}
+function overAt(){var s={C9:0,FLY:0};for(var i=0;i<5;i++){var w=S.series[i].w;if(w){s[w]++;if(s[w]>=3)return i}}return 9}
+function gameUsable(i){if(i>overAt())return false;for(var k=0;k<i;k++)if(!S.series[k].w)return false;return true}
+function expLeft(){var s=wins(S.cur);function f(a,b){if(a>=3||b>=3)return 0;return 1+.5*f(a+1,b)+.5*f(a,b+1)}if(s.C9>=3||s.FLY>=3)return 0;return Math.min(4-S.cur,.5*f(s.C9+1,s.FLY)+.5*f(s.C9,s.FLY+1))}
+function lockedBy(upto){var m={};for(var gi=0;gi<upto;gi++){var g=S.series[gi];g.a.forEach(function(c,i){if(ORDER[i].k==='pick')m[c]={g:gi+1,team:actor(g,i)}})}return m}
+var LATER={},LATERK='';function buildLater(){var k=S.cur+'|'+S.series.map(function(g){return g.a.join(',')}).join(';');if(k===LATERK)return;LATERK=k;LATER={};for(var gi=S.cur+1;gi<5;gi++){var g=S.series[gi];for(var i=0;i<g.a.length;i++)if(ORDER[i].k==='pick'&&!LATER[g.a[i]])LATER[g.a[i]]={g:gi+1,team:actor(g,i)}}}
+/* picks made in LATER games of the series (earlier games are in lockedBy) */
+function pickedElsewhere(c){buildLater();return LATER[c]||null}
+function gameState(g){var used={},picks={C9:{},FLY:{}},roleOf={},bans={C9:[],FLY:[]},by={};
+ g.a.forEach(function(c,i){var t=actor(g,i);used[c]=1;if(ORDER[i].k==='ban'){bans[t].push(c);by[c]='ban'}else{var r=g.ro[c]&&!picks[t][g.ro[c]]?g.ro[c]:assignRole(t,c,picks[t]);picks[t][r]=c;roleOf[c]=r;by[c]=t}});return{used:used,picks:picks,bans:bans,by:by,roleOf:roleOf}}
+function assignRole(t,c,filled){var pr=S.pool.filter(function(p){return p.team===t&&p.champ===c&&p.tier!=='avoid'&&!filled[p.role]}).sort(function(a,b){return shr(b.g,b.w)-shr(a.g,a.w)})[0];if(pr)return pr.role;var ch=CMAP[c];var r=ch&&ch.r.filter(function(r){return!filled[r]})[0];return r||ROLES.filter(function(r){return!filled[r]})[0]}
+function shr(g,w){return(w+2.5)/(g+5)}
+function wilson(w,n){if(!n)return[0,1];var z=1.96,p=w/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return[Math.max(0,c-h),Math.min(1,c+h)]}
+function cliff(k){return k<=1?S.w.last:k===2?S.w.two:S.w.more}
+function isSafe(row){return row&&(row.tier==='core'||row.g>=4)}
+function isPicked(st,c){return st.by[c]==='C9'||st.by[c]==='FLY'}
+function ctx(){var g=G(),L=lockedBy(S.cur),st=gameState(g),RC={};
+ return{g:g,L:L,st:st,left:expLeft(),_loss:{},_ci:{},rem:function(t,r,future){var k=t+r+(future?1:0);if(RC[k])return RC[k];return RC[k]=S.pool.concat(intelRows(t,r)).filter(function(p){return p.team===t&&p.role===r&&p.tier!=='avoid'&&(p.g>0||p.tier==='core')&&!(t==='C9'&&S.safe[r]&&!isSafe(p))&&!L[p.champ]&&!(future?isPicked(st,p.champ):st.used[p.champ])})}}}
+function quality(row){return .5+shr(row.g,row.w)}
+/* staff intel: pocket picks and scrim priorities count as pool entries (as if 4 games, 3 wins), marked so the UI never shows them as match records */
+var ITAG={pocket:'Pocket pick',scrim:'Scrim priority',mustban:'Must ban vs them'};
+function intelOn(p){return(S.intel||[]).filter(function(i){return i.team===p.team&&i.role===p.role&&i.champ===p.champ&&(i.tag==='pocket'||i.tag==='scrim')})[0]}
+function intelRows(t,r){return(S.intel||[]).filter(function(i){return i.team===t&&i.role===r&&(i.tag==='pocket'||i.tag==='scrim')&&!S.pool.some(function(p){return p.team===t&&p.role===r&&p.champ===i.champ&&p.g>0})}).map(function(i){return{team:t,role:r,champ:i.champ,g:4,w:3,tier:'auto',note:i.note||'',intel:i.tag}})}
+function mustBan(t,c){return(S.intel||[]).filter(function(i){return i.team===t&&i.champ===c&&i.tag==='mustban'})[0]}
+function depth(row,R){if(R.length<2)return 1;var sg=0;R.forEach(function(p){sg+=p.g});var d=sg>0?row.g*R.length/sg:1;return Math.max(.35,Math.min(2,d))}
+function loss(x,t,c,future){var lk=t+'|'+c+'|'+(future?1:0);if(x._loss&&x._loss[lk])return x._loss[lk];var s=0,who=[];ROLES.forEach(function(r){if(!future&&x.st.picks[t][r])return;var R=x.rem(t,r,future);var row=R.filter(function(p){return p.champ===c})[0];if(row){var v=cliff(R.length)*(row.tier==='core'||(!row.intel&&intelOn(row))?S.w.core:1)*quality(row)*depth(row,R)*(row.intel?S.w.intel:1);s+=v;who.push({r:r,row:row,k:R.length,v:v})}});who.sort(function(p,q){return q.v-p.v});var res={s:s,who:who};if(x._loss)x._loss[lk]=res;return res}
+function nextPick(x,t){for(var i=x.g.a.length;i<20;i++)if(ORDER[i].k==='pick'&&actor(x.g,i)===t)return i;return 99}
+function slotsBefore(x,t){var o=other(t),theirs=nextPick(x,o),n=0;for(var i=x.g.a.length;i<theirs&&i<20;i++)if(ORDER[i].k==='pick'&&actor(x.g,i)===t)n++;return n}
+function legal(x,c){if(x.L[c])return c+' was picked by '+SN(x.L[c].team)+' in game '+x.L[c].g+'. Fearless rule: locked for the rest of the series.';var kNow=x.g.a.length<20?ORDER[x.g.a.length].k:'pick';var e=kNow==='pick'?pickedElsewhere(c):null;if(e)return c+' is picked by '+SN(e.team)+' in game '+e.g+', a later game. Fearless rule: one pick per champion per series; undo it in game '+e.g+' first.';if(x.st.used[c])return c+' is already banned or picked in this game.';return''}
+
+/* contested champions: which we can take before they pick, and the chance we lose the rest */
+function contestInfo(x,t){if(x._ci&&x._ci[t])return x._ci[t];var res=contestInfo0(x,t);if(x._ci)x._ci[t]=res;return res}
+function contestInfo0(x,t){var o=other(t),list=[];function real(L){return L.who.some(function(w){return w.row.g>=2||w.row.tier==='core'})}CH.forEach(function(ch){if(legal(x,ch.n))return;var a=loss(x,t,ch.n,false),b=loss(x,o,ch.n,false);if(a.s&&b.s&&real(a)&&real(b))list.push({c:ch.n,a:a,b:b})});
+ var n=slotsBefore(x,t),theyFirst=nextPick(x,o)<nextPick(x,t);list.forEach(function(m){m.pv=pickBase(x,t,m.c)});list.sort(function(a,b){return b.pv-a.pv});
+ var secure={},atRisk={},pLose={};list.forEach(function(m,i){if(i<n)secure[m.c]=1;else{atRisk[m.c]=1;pLose[m.c]=theyFirst?.6:.4}});return{list:list,n:n,secure:secure,atRisk:atRisk,pLose:pLose,theyFirst:theyFirst}}
+function pickBase(x,t,c){var s=score(x,t,c,'pick',true);return s.v}
+
+/* combos */
+function comboList(cb){return cb.champs.split(',').map(function(s){return s.trim()}).filter(function(n){return!!CMAP[n]})}
+function comboState(x,cb){var list=comboList(cb);var parts=list.map(function(c){var s=x.L[c]||pickedElsewhere(c)?'locked':x.st.by[c]==='ban'?'banned':x.st.by[c]===cb.team?'ours':x.st.by[c]?'taken':'open';return{c:c,s:s}});
+ var dead=parts.filter(function(p){return p.s==='locked'||p.s==='banned'||p.s==='taken'});var ours=parts.filter(function(p){return p.s==='ours'});
+ var openR=ROLES.filter(function(r){return!x.st.picks[cb.team][r]});var need=parts.filter(function(p){return p.s==='open'});
+ var opts=need.map(function(p){var rs=((CMAP[p.c]||{}).r||[]).concat(S.pool.filter(function(q){return q.team===cb.team&&q.champ===p.c}).map(function(q){return q.role}));return rs.filter(function(r,i){return openR.indexOf(r)>=0&&rs.indexOf(r)===i})});
+ var used={};function fit(k){if(k===opts.length)return true;for(var j=0;j<opts[k].length;j++){var r=opts[k][j];if(used[r])continue;used[r]=1;if(fit(k+1))return true;used[r]=0}return false}
+ var noRoom=need.length>openR.length||!fit(0);
+ var st=list.length<2?'empty':dead.length?'dead':ours.length===list.length?'done':noRoom?'dead':ours.length?'half':'alive';if(st==='dead'&&!dead.length)dead=[{c:'no open role',s:'for the rest'}];
+ return{list:list,parts:parts,dead:dead,ours:ours,alive:st==='alive'||st==='half',state:st}}
+function comboQ(cb){var m=/(\d+)\s*games?\D+(\d+)\s*wins?/i.exec(cb.note||'');return m?quality({g:+m[1],w:+m[2]}):1}
+function comboEffect(x,t,c,kind,keep){var k=keep==null?1:keep,add=0,notes=[];S.combos.forEach(function(cb){var cs=comboState(x,cb);if(!cs.alive||cs.list.indexOf(c)<0)return;var name=SN(cb.team)+' '+cb.name;var cq=comboQ(cb),a0=add;
+  if(cb.team===t){if(kind==='pick'){if(cs.ours.length===cs.list.length-1){add+=S.w.combo;notes.push('completes '+cb.name)}else{add+=S.w.combo*.4;notes.push((cs.ours.length?'adds to ':'starts ')+cb.name)}}else if(k>0){add-=S.w.deny*k;notes.push('breaks our '+cb.name)}}
+  else{add+=S.w.deny;notes.push('breaks '+name)}add=a0+(add-a0)*cq});return{add:add,notes:notes}}
+function dmgNeed(x,t){var ps=ROLES.map(function(r){return x.st.picks[t][r]}).filter(Boolean);if(ps.length<3)return null;var p=0,m=0;ps.forEach(function(c){var d=(CMAP[c]||{}).d;if(d==='P')p++;if(d==='M')m++;if(d==='X'){p+=.5;m+=.5}});if(m<1)return'M';if(p<1)return'P';return null}
+
+/* series memory: which earlier games of this series team t banned c in */
+function repBans(t,c){var out=[],n=0;for(var i=0;i<S.cur&&i<S.series.length;i++){var g=S.series[i];g.a.forEach(function(ch,k){var o=ORDER[k];if(!o||o.k!=='ban'||ch!==c)return;var who=o.t==='F'?g.first:other(g.first);var w=(k<6?1:.5)*(who===t?1:.5);n+=w;out.push('G'+(i+1)+(who===t?'':' ('+SN(who)+')'))})}out.n=n;return out}
+/* scoring: one function for both sides */
+function score(x,t,c,kind,noContest){var o=other(t);var theirNow=loss(x,o,c,false),ourNow=loss(x,t,c,false);var contested=theirNow.s>0&&ourNow.s>0;
+ if(kind==='ban'){var p=0,sec=false;if(contested&&!noContest){var ci=contestInfo(x,t);sec=!!ci.secure[c];p=ci.pLose[c]||0}
+  var ourLast=ourNow.who.some(function(w){return w.k===1});var keep=1-p;var ce=comboEffect(x,t,c,'ban',keep);
+  var rb=repBans(t,c);var openO=ROLES.filter(function(r){return!x.st.picks[o][r]});var fitsOpen=theirNow.s>0||((CMAP[c]||{}).r||[]).some(function(r){return openO.indexOf(r)>=0})||S.pool.some(function(p){return p.team===o&&p.champ===c&&openO.indexOf(p.role)>=0});if(!fitsOpen)rb=[];var v=theirNow.s-keep*ourNow.s+ce.add-(ourLast?S.w.last*.5:0)+(rb.length?S.w.rep*(1-Math.pow(.5,rb.n)):0)-(sec?S.w.secure*ourNow.s:0)+(t==='C9'&&mustBan(o,c)?2*S.w.intel:0),threat='';var mb=t==='C9'?mustBan(o,c):null;
+  if(!theirNow.s){var ch=CMAP[c];var openR=ROLES.filter(function(r){return!x.st.picks[o][r]});var fitsR=ch&&ch.r.filter(function(r){return openR.indexOf(r)>=0}).sort(function(p,q){return((OG[c]&&OG[c][p])?OG[c][p].t:9)-((OG[c]&&OG[c][q])?OG[c][q].t:9)})[0];var rt=fitsR&&OG[c]&&OG[c][fitsR]?OG[c][fitsR].t:9;if(rt<=2){v+=rt===1?.6:.3;threat=fitsR}}
+  var row=(theirNow.who[0]||{}).row||null;
+  return{c:c,v:v,kind:'ban',mb:mb,sec:sec,rb:rb,theirNow:theirNow,ourNow:ourNow,contested:contested,p:p,ourLast:ourLast,ce:ce,threat:threat,row:row}}
+ var filled=x.st.picks[t];var open=ROLES.filter(function(r){return!filled[r]});if(!open.length)return{v:-99};
+ var avoid=S.pool.filter(function(p){return p.team===t&&p.champ===c&&p.tier==='avoid'}).map(function(p){return p.role});
+ var inAnyPool=S.pool.some(function(p){return p.team===t&&p.champ===c});
+ var cand=[];open.forEach(function(r){if(avoid.indexOf(r)>=0)return;var R=x.rem(t,r,false);var row=R.filter(function(p){return p.champ===c})[0];var ch=CMAP[c];
+  if(row){var f=1+10*(shr(row.g,row.w)-.5);if(row.tier==='core')f=f>0?f*S.w.core:f+(S.w.core-1);cand.push({r:r,row:row,fit:f})}
+  else if(!R.length&&!(t==='C9'&&S.safe[r])&&(!inAnyPool||RELAX)&&ch&&ch.r.indexOf(r)>=0){var rt2=OG[c]&&OG[c][r]?OG[c][r].t:9;cand.push({r:r,row:null,fit:.2+(rt2===1?.6:rt2===2?.3:0),off:true})}});
+ if(!cand.length)return{v:-99};cand.sort(function(a,b){return b.fit-a.fit});var best=cand[0];
+ var theirFut=loss(x,o,c,true),ourFut=loss(x,t,c,true);
+ var deny=(theirNow.s+S.w.fut*x.left*theirFut.s)*(best.off?.5:1);
+ var own=Math.max(0,Math.min(S.w.own*x.left*ourFut.s,.3*best.fit));
+ var secure=best.row?S.w.secure*ourNow.s:0;
+ var ce=comboEffect(x,t,c,'pick');var need=dmgNeed(x,t),d=(CMAP[c]||{}).d,dm=0;if(need&&(d===need||d==='X'))dm=S.w.dmg;
+ return{c:c,v:best.fit+deny-own+secure+ce.add+dm,kind:'pick',fit:best.fit,role:best.r,row:best.row,off:!!best.off,deny:deny,own:own,secure:secure,theirNow:theirNow,ourNow:ourNow,theirFut:theirFut,ourFut:ourFut,contested:contested,ce:ce,dm:dm,need:need}}
+var RELAX=false;
+function rank(x,t,kind,n){var out=[];CH.forEach(function(ch){if(legal(x,ch.n))return;var s=score(x,t,ch.n,kind);if(s.v>-50)out.push(s)});
+ if(!out.length&&kind==='pick'){RELAX=true;CH.forEach(function(ch){if(legal(x,ch.n))return;var s=score(x,t,ch.n,kind);if(s.v>-50)out.push(s)});RELAX=false}
+ out.sort(function(a,b){return b.v-a.v||((b.row?shr(b.row.g,b.row.w):0)-(a.row?shr(a.row.g,a.row.w):0))||((OG[b.c]?(ogBest(b.c)||{d:{wr:0}}).d.wr:0)-(OG[a.c]?(ogBest(a.c)||{d:{wr:0}}).d.wr:0))||(a.c<b.c?-1:1)});return out.slice(0,n)}
+
+function best(x,t,kind,n){var c=rank(x,t,kind,t==='C9'?6:n);if(t!=='C9')return c;c.forEach(function(m){m.rp=reply(t,m);m.pen=m.rp?m.rp.dry.length*.5*S.w.last:0;m.v2=m.v-m.pen});c.sort(function(a,b){return b.v2-a.v2});return c.slice(0,n)}
+/* look-ahead: play our move, our own follow-ups until their turn, then up to two of their moves; report our roles left with no comfort */
+function reply(t,m){var g=G();var base=g.a.length;if(base>=19)return null;var x0=ctx();var had=ROLES.filter(function(r){return!x0.st.picks[t][r]&&x0.rem(t,r,false).length});var out=null;
+ try{g.a.push(m.c);var i=g.a.length,guard=0;while(i<20&&actor(g,i)===t&&guard<2){var f=rank(ctx(),t,ORDER[i].k,1)[0];if(!f)break;g.a.push(f.c);i++;guard++}
+  var theirs=[];while(i<20&&actor(g,i)!==t&&theirs.length<2){var r=rank(ctx(),actor(g,i),ORDER[i].k,1)[0];if(!r)break;theirs.push({r:r,k:ORDER[i].k});g.a.push(r.c);i++}
+  var y=ctx();var dry=had.filter(function(rr){return!y.st.picks[t][rr]&&!y.rem(t,rr,false).length});
+  if(theirs.length)out={r:theirs[0].r,k:theirs[0].k,more:theirs.slice(1),dry:dry,nt:other(t)};else if(dry.length)out={r:m,k:'self',dry:dry,nt:t}}
+ finally{g.a.length=base}return out}
+
+function ev(m){var row=m.row;if(!row&&m.theirNow&&m.theirNow.who[0])row=m.theirNow.who[0].row;if(!row)return'';if(row.intel)return P(row.team,row.role)+': '+ITAG[row.intel].toLowerCase()+' (staff intel, no match record)';var ci=wilson(row.w,row.g);var owner=P(row.team,row.role);return owner+': '+row.w+'–'+(row.g-row.w)+' in '+row.g+' games · est. '+pct(shr(row.g,row.w))+' (range '+pct(ci[0])+'–'+pct(ci[1])+')'+(row.g<5?' · small sample':'')}
+function why(x,t,m){var o=other(t),parts=[];
+ if(m.kind==='ban'){m.theirNow.who.forEach(function(w){parts.push(P(o,w.r)+(w.k===1?' loses his last recorded ':' loses 1 of '+w.k+' recorded ')+w.r+' comfort pick')});
+  if(m.contested)parts.push(m.p?'we may lose it anyway (both teams need it and '+SN(o)+' can contest it; '+(m.p>=.6?'high':'medium')+' contest risk, a staff-set default), so it costs us less':'also costs '+m.ourNow.who.map(function(w){return P(t,w.r)}).join(', ')+' a comfort pick');if(m.ourLast)parts.push('it is our last recorded '+m.ourNow.who.filter(function(w){return w.k===1}).map(function(w){return w.r}).join('/')+' pick');
+  if(m.mb)parts.push('staff marked it must-ban against '+SN(o)+(m.mb.note?' ('+m.mb.note+')':''));m.theirNow.who.forEach(function(w){if(w.row.intel)parts.push(P(o,w.r)+"'s "+ITAG[w.row.intel].toLowerCase()+' (staff intel, not a match record)')});
+  if(m.sec)parts.push('our pick comes first, so we could take it instead of banning it');if(m.rb&&m.rb.length)parts.push('banned in '+m.rb.join(', ')+' of this series');
+  if(m.threat)parts.push('not in their recorded pools; strong this patch on OP.GG and fits their open '+m.threat);
+  parts=parts.concat(m.ce.notes);if(!parts.length)parts.push('no recorded effect on either pool');return parts.join('; ')}
+ if(m.row)parts.push(P(t,m.role)+"'s comfort "+m.role+(t==='C9'&&S.safe[m.role]?' (safe)':''));else parts.push(P(t,m.role)+' has no recorded comfort '+m.role+' left: off-pool'+(TIER[m.c]?', strong this patch on OP.GG':''));
+ m.theirNow.who.forEach(function(w){parts.push('takes '+P(o,w.r)+"'s "+(w.k===1?'last ':'')+w.r+' option')});
+ if(x.left&&m.theirFut&&m.theirFut.s)parts.push('locked from '+SN(o)+' for later games');
+ if(m.ourFut&&m.ourFut.s&&x.left)parts.push('uses up '+m.ourFut.who.map(function(w){return P(t,w.r)+"'s "+w.r}).join(', ')+' for later games');
+ if(m.dm)parts.push('adds '+(m.need==='M'?'magic':'physical')+' damage');
+ return parts.concat(m.ce.notes).join('; ')}
+
+/* ---------- actions ---------- */
+var msg='',lastList=[];
+function lock(c){var x=ctx();var g0=G();if(g0.rr)g0.rr={};if(!gameUsable(S.cur)){msg='The series is already decided. Start a new series in the Sheet tab.';render();return}
+ if(x.g.w){msg='This game is finished. Reopen it with Undo, or pick another game.';render();return}
+ if(x.g.a.length>=20){msg='All 20 steps are done. Record the winner to move on.';render();return}
+ if(!CMAP[c]){msg=c+' is not a champion name.';render();return}
+ var bad=legal(x,c);if(bad){msg=bad;render();return}
+ var tk=actor(x.g,x.g.a.length);if(ORDER[x.g.a.length].k==='pick'){var sp=score(x,tk,c,'pick');if(sp.role)x.g.ro[c]=sp.role}x.g.a.push(c);x.g.redo=[];msg='';q.value='';stopClock();commit()}
+function undo(){var g=G();if(g.w){g.w=null;justFinished=-1;commit();return}if(!g.a.length)return;var c=g.a.pop();if(!g.rr)g.rr={};if(g.ro[c])g.rr[c]=g.ro[c];delete g.ro[c];g.redo.push(c);msg='';commit()}
+function redo(){var g=G();if(!g.redo.length||g.w||g.a.length>=20)return;var c=g.redo.pop();var x=ctx();if(legal(x,c)){g.redo=[];msg='Redo skipped: '+legal(x,c);render();return}if(g.rr&&g.rr[c]){g.ro[c]=g.rr[c];delete g.rr[c]}g.a.push(c);commit()}
+function finish(w){var g=G();g.w=w;msg='';justFinished=S.cur;var s=wins(5);if(S.cur<4&&s.C9<3&&s.FLY<3){var n=S.series[S.cur+1];if(!n.a.length){n.first=other(w);n.c9=n.first==='C9'?'blue':'red'}}commit()}
+var VER=0;
+function commit(){VER++;save();render()}
+var justFinished=-1;
+
+/* ---------- render ---------- */
+var role='',showL=false,view='live',focus=false;try{focus=localStorage.getItem('dd_focus')==='1'}catch(e){}
+var q=$('q');
+function render(){var x=ctx();renderHead();
+ document.body.className=view==='live'&&focus?'focus':'';
+ if(view==='live'){renderTeams(x);renderStep(x);renderMove(x);renderGrid(x);renderBudget(x);renderCombos(x)}
+ if(view==='prep')renderPrep();if(view==='players')renderPlayers();if(view==='card')renderCard();if(view==='sheet')renderSheet();if(view==='method')renderW()}
+function renderHead(){var s=wins(5),ov=overAt();$('matchup').textContent=TN('C9')+' '+s.C9+'–'+s.FLY+' '+TN('FLY')+' · Bo5 Fearless'+(ov<9?' · series over':'');
+ $('games').innerHTML=S.series.map(function(g,i){var over=i>ov,dis=over||!gameUsable(i);return'<button data-g="'+i+'" aria-pressed="'+(i===S.cur)+'"'+(dis?' disabled title="'+(over?'Not played: the series was already decided':'Record the winner of the earlier games first')+'"':'')+'>G'+(i+1)+' <small>'+(g.w?SN(g.w)+' won':g.a.length?g.a.length+'/20':dis?'—':'open')+'</small></button>'}).join('')}
+/* ---------- visual vocabulary: original line icons (shape = meaning), champion portraits ---------- */
+var IC={
+ TOP:'<path d="M8 1.6l5.4 2v4.3c0 3.1-2.3 5.4-5.4 6.4-3.1-1-5.4-3.3-5.4-6.4V3.6z"/>',
+ JGL:'<path d="M4 2.5l2 11M8 2l1 11.5M12 2.5l-1.5 11"/>',
+ MID:'<path d="M8 1.5l6.5 6.5L8 14.5 1.5 8z"/><circle cx="8" cy="8" r="1.6"/>',
+ BOT:'<circle cx="8" cy="8" r="5.5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>',
+ SUP:'<path d="M8 14s-5.5-3.3-5.5-7.2A3 3 0 018 4.6a3 3 0 015.5 2.2C13.5 10.7 8 14 8 14z"/>',
+ ban:'<circle cx="8" cy="8" r="6"/><path d="M3.8 3.8l8.4 8.4"/>',
+ pick:'<path d="M3 8.5l3.2 3.2L13 4.8"/>',
+ link:'<path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 013.6 3.6L10.6 8M9 11.5l-1.2 1.2a2.6 2.6 0 01-3.6-3.6L5.4 8"/>',
+ clock:'<circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.6"/>',
+ warn:'<path d="M8 1.8L15 14H1z"/><path d="M8 6.5v3.2M8 11.6v.2"/>',
+ bolt:'<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>',
+ swap:'<path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10l2.5 2.5"/>',
+ flame:'<path d="M8 14.5c-2.8 0-4.5-1.9-4.5-4.3 0-3 3-4.4 3-7.7 2.3 1.4 3 3.3 3 4.6.8-.4 1.3-1.2 1.4-2 1.2 1.3 1.6 2.8 1.6 4.4 0 3-1.9 5-4.5 5z"/>',
+ user:'<circle cx="8" cy="5.2" r="2.8"/><path d="M2.8 14.2c.6-2.8 2.6-4.3 5.2-4.3s4.6 1.5 5.2 4.3"/>',
+ chart:'<path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5"/>',
+ lock:'<rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/>'};
+function ic(k,label){return'<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"'+(label?' role="img"':'')+'>'+(label?'<title>'+esc(label)+'</title>':'')+(IC[k]||'')+'</svg>'}
+function ri(r,withText){return'<span class="ri" title="'+r+'">'+ic(r)+(withText?'<span>'+r+'</span>':'<span class="sr">'+r+'</span>')+'</span>'}
+var DD=null,DDN={"Kai'Sa":'Kaisa',"Cho'Gath":'Chogath',"Kha'Zix":'Khazix',"Vel'Koz":'Velkoz',"Bel'Veth":'Belveth','LeBlanc':'Leblanc','Wukong':'MonkeyKing','Nunu & Willump':'Nunu','Renata Glasc':'Renata','Dr. Mundo':'DrMundo',"K'Sante":'KSante',"Rek'Sai":'RekSai',"Kog'Maw":'KogMaw'};
+function ddId(n){return DDN[n]||n.replace(/[^A-Za-z0-9]/g,'')}
+function hue(n){var h=0;for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return h}
+var ABBR=(function(){function b2(n){var i=n.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).map(function(w){return w[0]}).join('').slice(0,2);if(i.length<2)i=n.replace(/[^A-Za-z]/g,'').slice(0,2);return i}var c={},m={};CH.forEach(function(ch){var k=b2(ch.n);c[k]=(c[k]||0)+1});function b3(n,len){var w=n.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean);return w.length>1?w[0][0]+w[1].slice(0,len-1):w[0].slice(0,len)}var c3={};CH.forEach(function(ch){var k=b2(ch.n);if(c[k]>1){k=b3(ch.n,3);c3[k]=(c3[k]||0)+1}});CH.forEach(function(ch){var k=b2(ch.n);if(c[k]>1){k=b3(ch.n,3);if(c3[k]>1)k=b3(ch.n,4)}m[ch.n]=k});return m})();
+function pt(n,size,dim){var s=size||32;var ini=ABBR[n]||n.replace(/[^A-Za-z ]/g,'').split(' ').map(function(w){return w[0]}).join('').slice(0,2)||'?';if(ini.length<2)ini=n.replace(/[^A-Za-z]/g,'').slice(0,2);
+ return'<span class="pt'+(dim?' dim':'')+'" style="width:'+s+'px;height:'+s+'px;font-size:'+Math.round(s*(ini.length>3?.27:ini.length>2?.32:.36))+'px;letter-spacing:'+(ini.length>3?'-.04em':'0')+';background:hsl('+hue(n)+',38%,38%)" aria-hidden="true">'+esc(ini)+(DD&&S.pics!==false?'<img src="https://ddragon.leagueoflegends.com/cdn/'+DD+'/img/champion/'+ddId(n)+'.png" alt="" loading="lazy" onerror="this.parentNode.removeChild(this)">':'')+'</span>'}
+function chip(i,t,tone){return'<span class="chip'+(tone?' '+tone:'')+'">'+ic(i)+'<span>'+esc(t)+'</span></span>'}
+/* short, scannable reasons: one icon + a few words each */
+function chips(x,t,m){var o=other(t),out=[];
+ if(m.kind==='ban'){m.theirNow.who.forEach(function(w){out.push(chip(w.r,P(o,w.r)+(w.row.intel?' · '+ITAG[w.row.intel].toLowerCase():w.k===1?' · last pick':' · 1 of '+w.k),'good'))});
+  if(m.contested)out.push(m.p?chip('swap','contested · '+(m.p>=.6?'high':'medium')+' risk'):chip('user','costs our '+m.ourNow.who.map(function(w){return w.r}).join('/'),'bad'));if(m.ourLast)out.push(chip('warn','our last '+m.ourNow.who.filter(function(w){return w.k===1}).map(function(w){return w.r}).join('/'),'bad'));
+  if(m.mb)out.push(chip('flame','staff: must ban vs '+SN(o),'good'));if(m.sec)out.push(chip('pick','we could take it first instead','bad'));if(m.threat)out.push(chip('flame','patch threat · '+m.threat));if(m.rb&&m.rb.length)out.push(chip('ban','banned in '+m.rb.join(', ')));
+  var br=m.ce.notes.filter(function(n){return n.indexOf('breaks our')<0}).length,bo=m.ce.notes.length-br;
+  if(br)out.push(chip('link','breaks '+br+' combo'+(br>1?'s':''),'good'));if(bo)out.push(chip('link','breaks our combo','bad'));
+  if(!out.length)out.push(chip('chart','no recorded effect'));return out.join('')}
+ out.push(m.row?chip(m.role,P(t,m.role)+' comfort'+(t==='C9'&&S.safe[m.role]?' · safe':''),'good'):chip(m.role,P(t,m.role)+' · off-pool','bad'));
+ m.theirNow.who.forEach(function(w){out.push(chip('ban','denies '+P(o,w.r)+(w.k===1?' (last)':''),'good'))});
+ if(x.left&&m.theirFut&&m.theirFut.s)out.push(chip('lock','locked from '+SN(o)+' later'));
+ if(m.own>.05)out.push(chip('clock','uses ours for later'));
+ m.ce.notes.forEach(function(n){out.push(chip('link',n.replace(/^(completes|starts|adds to) /,function(a){return a}),n.indexOf('breaks our')===0?'bad':'good'))});
+ if(m.secure>.05)out.push(chip('lock','secures it before a ban','good'));if(m.dm)out.push(chip('bolt','adds '+(m.need==='M'?'AP':'AD'),'good'));
+ return out.join('')}
+function sample(m){var row=m.row;if(!row&&m.theirNow&&m.theirNow.who[0])row=m.theirNow.who[0].row;if(!row)return'';if(row.intel)return'<span class="mute">'+ic('user')+' staff intel · '+esc(ITAG[row.intel].toLowerCase())+'</span>';var ci=wilson(row.w,row.g);
+ return'<span class="smp" title="'+esc(ev(m))+'">'+ic('chart')+row.w+'–'+(row.g-row.w)+' · '+pct(shr(row.g,row.w))+'<span class="ci mini"><em></em><span style="left:'+ci[0]*100+'%;width:'+(ci[1]-ci[0])*100+'%"></span></span>'+(row.g<5?'<b class="low">small n</b>':'')+'</span>'}
+
+function renderTeams(x){var g=x.g;var blue=g.c9==='blue'?'C9':'FLY',red=other(blue);var i=g.a.length,cur=i<20&&!g.w?actor(g,i):null;
+ [[blue,'blue','t0'],[red,'red','t1']].forEach(function(a){var t=a[0],side=a[1],id=a[2],st=x.st;
+  var banIdx=[],pickIdx=[];ORDER.forEach(function(o,k){if(actor(g,k)===t)(o.k==='ban'?banIdx:pickIdx).push(k)});
+  var nowPick=cur===t&&ORDER[i].k==='pick',nowBan=cur===t&&ORDER[i].k==='ban';var need=dmgNeed(x,t);
+  $(id).className='team '+(t==='C9'?'blue':'red')+(cur===t?' active':'');
+  $(id).innerHTML='<h2>'+esc(TN(t))+(cur===t?' <span class="turn">'+(nowBan?'banning':'picking')+'</span>':'')+'</h2><div class="meta">'+(side==='blue'?'Blue side':'Red side')+' · '+(g.first===t?'first pick':'second pick')+'</div>'+(need?'<div class="dmg">'+ic('bolt')+' No '+(need==='M'?'AP':'AD')+' damage yet</div>':'')+'<div class="bans" aria-label="Bans">'+
+  banIdx.map(function(k,j){var c=g.a[k];return'<div class="ban'+(c?' f':'')+(k===i&&!g.w?' now':'')+'" title="'+(c?esc(c):'Ban '+(j+1))+'">'+(c?pt(c,30,true)+'<i>'+ic('ban')+'</i>':'<span class="mute">'+ic('ban')+'</span>')+'</div>'}).join('')+'</div>'+
+  ROLES.map(function(r){var c=st.picks[t][r];var k=pickIdx.filter(function(k){return g.a[k]===c})[0];var nR=c?0:x.rem(t,r,false).length;
+   var sel=c&&!g.w?'<select data-ro="'+esc(c)+'" aria-label="Move '+esc(c)+' to another role">'+ROLES.map(function(rr){return'<option'+(rr===r?' selected':'')+'>'+rr+'</option>'}).join('')+'</select>':'';
+   return'<div class="slot'+(c?'':' empty')+'">'+ri(r)+(c?pt(c,36):'<span class="pt ghost" style="width:36px;height:36px"></span>')+'<div class="sl"><div class="c">'+(c?esc(c):'<span class="'+(nR<=1?'warnc':'mute')+'">'+(nR?nR+' left':'off-pool')+'</span>')+'</div><div class="p">'+esc(P(t,r))+(t==='C9'&&S.safe[r]?' · safe':'')+'</div></div>'+sel+'</div>'}).join('')+
+  (nowPick?'<div class="slot now">'+ic('pick')+'<b>Pick '+(pickIdx.indexOf(i)+1)+' now</b></div>':'')})}
+function dots(g){var i=g.a.length;return'<div class="dots" aria-hidden="true">'+ORDER.map(function(o,k){var t=actor(g,k);var cls=(t==='C9'?'u':'o')+(o.k==='ban'?' b':'')+(k<i?' done':k===i?' cur':'');return'<i class="'+cls+'"></i>'+(k===5||k===11||k===15?'<s></s>':'')}).join('')+'</div>'}
+function renderStep(x){var g=x.g,i=g.a.length,el=$('step');
+ if(!gameUsable(S.cur)){var ov2=overAt();el.innerHTML='<h2>'+(ov2<9&&S.cur>ov2?'Not played: the series was decided in game '+(ov2+1):'Record the winner of the earlier games first')+'</h2>';return}
+ if(g.w){var nx=S.cur<4&&gameUsable(S.cur+1);el.innerHTML='<h2>Game '+(S.cur+1)+' finished · '+esc(TN(g.w))+' won</h2><div class="ctl">'+(nx?'<button class="go" data-g="'+(S.cur+1)+'">Go to game '+(S.cur+2)+'</button>':'')+'<button data-act="undo">Reopen</button></div>';return}
+ if(i>=20){el.innerHTML='<h2>Draft complete. Who won game '+(S.cur+1)+'?</h2><div class="ctl"><button data-win="C9">'+esc(TN('C9'))+' won</button><button data-win="FLY">'+esc(TN('FLY'))+' won</button><button data-act="undo">Undo</button></div>'+dots(g);return}
+ var t=actor(g,i),o=ORDER[i];var blueSide=t==='C9';var nb=0;for(var k=0;k<=i;k++)if(ORDER[k].k===o.k&&actor(g,k)===t)nb++;
+ el.innerHTML='<div class="now '+(blueSide?'b':'r')+'">'+ic(o.k)+'<span><b>'+esc(SN(t))+' '+o.k+' '+nb+'</b><small>step '+(i+1)+' of 20</small></span></div><div class="ctl">'+
+ (i===0?'<button data-act="swapFirst">First pick: '+esc(SN(g.first))+'</button><button data-act="swapSide">'+esc(SN('C9'))+' side: '+g.c9+'</button>':'')+
+ '<button data-act="focus" aria-pressed="'+!!focus+'" title="Hide everything except the next move (F)">Focus</button><button data-act="clock" aria-label="Start or stop the 30 second practice clock">'+ic('clock')+' <span class="clock" id="clock">'+clock+'s</span></button><button data-act="undo"'+(i?'':' disabled')+'>Undo</button><button data-act="redo"'+(g.redo.length?'':' disabled')+'>Redo</button></div>'+dots(g)}
+function betweenGames(gi){var g=S.series[gi];var picks=g.a.filter(function(c,i){return ORDER[i].k==='pick'});var x=ctx();var tight=[];['C9','FLY'].forEach(function(t){ROLES.forEach(function(r){var R=x.rem(t,r,false);if(R.length<=1)tight.push({t:t,r:r,c:R[0]?R[0].champ:null})})});
+ return'<div class="sum"><h3>'+ic('swap')+' Game '+(gi+1)+' → game '+(S.cur+1)+'</h3><div class="row"><b>Now locked</b>'+picks.map(function(c){return'<span title="'+esc(c)+'">'+pt(c,26,true)+'</span>'}).join('')+'</div><div class="row"><b>One pick or none left</b>'+(tight.length?tight.map(function(z){return'<span class="chip '+(z.t==='C9'?'bad':'good')+'">'+ic(z.r)+'<span>'+esc(P(z.t,z.r))+': '+(z.c?esc(z.c):'none')+'</span></span>'}).join(''):'<span class="mute">none</span>')+'</div><p style="margin:4px 0 0"><a href="#card" style="color:var(--c9);font-weight:700">Open the game '+(S.cur+1)+' coach card →</a></p></div>'}
+function renderMove(x){var g=x.g,i=g.a.length,el=$('move');
+ if(!gameUsable(S.cur)||g.w||i>=20){var sr=ROLES.filter(function(r){return S.safe[r]&&!x.st.picks.C9[r]&&!x.rem('C9',r,false).length});el.innerHTML=msg?'<div class="guard">'+esc(msg)+'</div>':'<span class="mute">No move to suggest.'+(sr.length&&i<20&&!g.w?' No approved safe pick remains for '+sr.map(function(r){return P('C9',r)+' ('+r+')'}).join(', ')+'. Coach decision required, or turn Safe off.':'')+'</span>';return}
+ var t=actor(g,i),kind=ORDER[i].k,ours=t==='C9';var top=best(x,t,kind,3);if(!top.length){var sr2=ours?ROLES.filter(function(r){return S.safe[r]&&!x.st.picks.C9[r]&&!x.rem('C9',r,false).length}):[];el.innerHTML='<div class="nodata">'+ic('warn')+' No move to suggest'+(sr2.length?': no approved safe pick remains for '+sr2.map(function(r){return esc(P('C9',r))+' ('+r+')'}).join(', ')+'. Coach decision required, or turn Safe off.':'.')+'</div>';return}var allZero=top.length&&top.every(function(m){return(m.v2!=null?m.v2:m.v)<=0});
+ var head=(i===0&&justFinished===S.cur-1&&S.cur>0)?betweenGames(S.cur-1):'';
+ var same=ours&&!allZero&&top.length>1&&top.every(function(m){return m.rp&&top[0].rp&&m.rp.k!=='self'&&m.rp.r.c===top[0].rp.r.c&&m.rp.k===top[0].rp.k&&JSON.stringify((m.rp.more||[]).map(function(z){return z.r.c}))===JSON.stringify((top[0].rp.more||[]).map(function(z){return z.r.c}))&&m.rp.dry.join()===top[0].rp.dry.join()});
+ function rpTxt(rp){var dr=rp.dry.map(function(r){return esc(P(t,r))+' has no '+r+' pick'}).join(', ');if(rp.k==='self')return'This move leaves '+dr;return'Their reply: '+rp.k+' '+esc(rp.r.c)+(rp.more&&rp.more.length?', then '+rp.more.map(function(z){return z.k+' '+esc(z.r.c)}).join(', '):'')+(dr?' → '+dr:'')}
+ function rpLine(m){var rp=ours&&!allZero&&!same?m.rp:null;if(!rp)return'';return'<span class="rep'+(rp.dry.length?' bad':'')+'">'+ic(rp.dry.length?'warn':'swap')+'<span>'+rpTxt(rp)+'</span></span>'}
+ function card(m,k){var sc=(m.v2!=null?m.v2:m.v);return'<button class="card'+(k===0&&ours&&!allZero?' top':'')+'" data-lock="'+esc(m.c)+'" aria-label="'+(k+1)+': '+(kind==='ban'?'Ban ':'Pick ')+esc(m.c)+'. '+esc(why(x,t,m))+'">'+
+  '<span class="hd2">'+pt(m.c,k===0?52:40)+'<span><span class="vb">'+ic(kind)+(kind==='ban'?'Ban':'Pick')+'</span><span class="a">'+esc(m.c)+'</span>'+(function(){var rr=kind==='pick'?m.role:(m.theirNow.who[0]||{}).r;var d=rr&&OG[m.c]&&OG[m.c][rr];return d?'<span class="sq">'+tb(d.t)+'SoloQ '+rr+' '+d.wr.toFixed(1)+'%</span>':''})()+'</span><kbd>'+(k+1)+'</kbd></span>'+
+  '<span class="chips">'+chips(x,t,m)+'</span>'+rpLine(m)+'<span class="k">'+sample(m)+'<span title="Heuristic score; see Method">'+sc.toFixed(1)+'</span></span></button>'}
+ el.innerHTML=head+'<h3 style="margin-top:'+(head?'12px':'0')+'">'+(ours?'Do this':'Expect '+esc(SN(t)))+' <span class="mute" style="font-weight:500;font-size:13px">'+(ours?'press 1, 2 or 3':'click what they actually did')+'</span></h3>'+
+ (allZero?'<div class="nodata">'+ic('chart')+' The data cannot separate these. Decide on matchup or coach preference.</div>':'')+
+ (same?'<div class="rep1'+(top[0].rp.dry.length?' bad':'')+'">'+ic(top[0].rp.dry.length?'warn':'swap')+'<span>Whichever you choose, '+esc(SN(top[0].rp.nt))+' will likely '+top[0].rp.k+' <b>'+esc(top[0].rp.r.c)+'</b>'+(top[0].rp.dry.length?' → '+top[0].rp.dry.map(function(r){return esc(P(t,r))+' has no '+r+' pick. Plan his fallback now.'}).join(' '):'.')+'</span></div>':'')+'<div class="cards">'+top.map(card).join('')+'</div>'+
+ (top[0]?'<details class="whyd"><summary>Why, in full sentences</summary><ol>'+top.map(function(m){return'<li><b>'+(kind==='ban'?'Ban ':'Pick ')+esc(m.c)+':</b> '+esc(why(x,t,m))+'. '+esc(ev(m))+'</li>'}).join('')+'</ol></details>':'')+
+ contestAlert(x,t)+(msg?'<div class="guard" role="alert">'+esc(msg)+'</div>':'')}
+function contestAlert(x,t){if(t!=='C9')return'';var ci=contestInfo(x,'C9');if(!ci.list.length)return'';
+ var sec=ci.list.filter(function(m){return ci.secure[m.c]}),risk=ci.list.filter(function(m){return ci.atRisk[m.c]});
+ function face(m,tone){return'<span class="cface '+tone+'" title="'+esc(m.c)+': '+esc(m.a.who.map(function(w){return P('C9',w.r)}).join('/'))+' and '+esc(m.b.who.map(function(w){return P('FLY',w.r)}).join('/'))+' both need it">'+pt(m.c,30)+'<span>'+esc(m.c)+'</span></span>'}
+ function more(L,n){return L.length>n?'<span class="mute" style="font-size:13px;align-self:center" title="'+esc(L.slice(n).map(function(m){return m.c}).join(', '))+'">+'+(L.length-n)+' more</span>':''}
+ var vs=function(m){return(m.a?m.a.s:0)+(m.b?m.b.s:0)};sec.sort(function(p,q){return vs(q)-vs(p)});risk.sort(function(p,q){return vs(q)-vs(p)});
+ return'<div class="alert"><div class="arow"><b>'+ic('swap')+' Both teams need</b><span class="mute" style="font-weight:500;font-size:13px;margin-left:8px">most valuable first</span></div><div class="arow">'+(sec.length?'<span class="lab ok">'+ic('pick')+'Take</span>'+sec.slice(0,3).map(function(m){return face(m,'ok')}).join('')+more(sec,3):'')+(risk.length?'<span class="lab no">'+ic('warn')+'At risk</span>'+risk.slice(0,5).map(function(m){return face(m,'no')}).join('')+more(risk,5):'')+'</div></div>'}
+function gridList(x){var term=q.value.trim().toLowerCase();var ci=contestInfo(x,'C9');
+ function inP(t,c){return loss(x,t,c,false).s>0}
+ function w(c){return legal(x,c.n)?9:ci.secure[c.n]||ci.atRisk[c.n]?0:(inP('C9',c.n)||inP('FLY',c.n))?1:TIER[c.n]==='S'?2:TIER[c.n]==='A'?3:4}
+ return{ci:ci,inP:inP,list:CH.filter(function(c){return(!role||c.r.indexOf(role)>=0||S.pool.some(function(p){return p.champ===c.n&&p.role===role&&p.g>0}))&&(!term||c.n.toLowerCase().indexOf(term)>=0)&&(showL||!legal(x,c.n))}).sort(function(a,b){return w(a)-w(b)||(a.n<b.n?-1:1)})}}
+function renderGrid(x){var gl=gridList(x),ci=gl.ci;lastList=gl.list;
+ $('rolef').innerHTML=[''].concat(ROLES).map(function(r){return'<button data-role="'+r+'" aria-pressed="'+(role===r)+'" title="'+(r||'All roles')+'">'+(r?ic(r)+'<span class="sr">'+r+'</span>':'All')+'</button>'}).join('');
+ $('grid').innerHTML=gl.list.map(function(c){var bad=legal(x,c.n);var u=!bad&&gl.inP('C9',c.n),o=!bad&&gl.inP('FLY',c.n),ct=!!(ci.secure[c.n]||ci.atRisk[c.n]);var lk=x.L[c.n]||pickedElsewhere(c.n);
+  return'<button role="listitem" class="ch'+(bad?' locked':'')+(u?' ul':'')+(o?' ol':'')+(ct?' cont':'')+'" data-lock="'+esc(c.n)+'" data-i="'+esc(c.n)+'" aria-label="'+esc(c.n)+(bad?', unavailable':'')+(ct?', contested':'')+'">'+pt(c.n,34,!!bad)+'<span class="cn"><span class="n">'+esc(c.n)+'</span><span class="x">'+c.r.map(function(r){return ic(r)}).join('')+'<span class="dt '+c.d+'">'+(c.d==='P'?'AD':c.d==='M'?'AP':c.d==='U'?'tank/utility':'AD/AP')+'</span>'+(function(){var rr=role&&OG[c.n]&&OG[c.n][role]?role:(OG[c.n]?(ogBest(c.n)||{}).r:null);var d=rr&&OG[c.n][rr];return d&&!bad?tb(d.t)+'<span class="wr'+(d.wr>=51?' hi':d.wr<49?' lo':'')+'">'+d.wr.toFixed(1)+'%</span>':''})()+(lk?'<span>'+esc(SN(lk.team))+' G'+lk.g+'</span>':'')+'</span></span></button>'}).join('')||'<p class="mute">No champion matches. Clear the search or role filter.</p>'}
+function who(x,tm,l){return l.who.length?l.who.map(function(w){return P(tm,w.r)+' '+w.r+', '+w.k+' left'}).join('; '):'none'}
+function ogPanel(c,x){var o=OG[c]||{};var rs=ROLES.filter(function(r){return o[r]});var ch=CMAP[c]||{r:[]};if(!rs.length)rs=ch.r.slice(0,1);
+ return'<div class="ogp"><div class="ogh">'+pt(c,48)+'<div><b>'+esc(c)+'</b><div class="mute">'+ch.r.map(function(r){return ic(r)}).join('')+' '+(ch.d==='P'?'AD':ch.d==='M'?'AP':ch.d==='U'?'tank/utility':'AD/AP')+'</div></div></div><div class="ogr">'+rs.map(function(r){var d=o[r];return'<div class="ogc">'+ri(r,true)+(d?tb(d.t)+'<span class="st3"><span><b class="'+(d.wr>=51?'hi':d.wr<49?'lo':'')+'">'+d.wr.toFixed(1)+'%</b><small>win</small></span><span><b>'+d.pr.toFixed(1)+'%</b><small>pick</small></span><span><b>'+(d.br==null?'–':d.br.toFixed(1)+'%')+'</b><small>ban</small></span></span>':'<span class="mute">no OP.GG data</span>')+'<span class="oglinks"><a href="'+ogUrl(c,r,'build')+'" target="_blank" rel="noopener">Build ↗</a><a href="'+ogUrl(c,r,'counters')+'" target="_blank" rel="noopener">Counters ↗</a></span></div>'}).join('')+'</div></div>'}
+function inspect(c){var x=ctx(),el=$('insp');var bad=legal(x,c);
+ var team=['C9','FLY'].map(function(t){return S.pool.filter(function(p){return p.team===t&&p.champ===c&&p.tier!=='avoid'}).map(function(p){return'<span class="chip '+(t==='C9'?'':'theirs')+'">'+ic(p.role)+'<span>'+esc(P(t,p.role))+' '+p.w+'–'+(p.g-p.w)+'</span></span>'}).join('')}).join('');
+ var i=x.g.a.length,sc='';if(!bad&&i<20&&!x.g.w){var t=actor(x.g,i);var b=score(x,t,c,'ban'),p=score(x,t,c,'pick');sc='<span class="chip" title="Base score before look-ahead; the cards above include it">'+ic('ban')+'<span>ban (base) '+b.v.toFixed(1)+'</span></span><span class="chip">'+ic('pick')+'<span>'+(p.v>-50?'pick '+p.v.toFixed(1):'not a suggested pick')+'</span></span>'}
+ el.innerHTML=ogPanel(c,x)+'<div class="row" style="margin-top:6px">'+(bad?'<span class="chip bad">'+ic('lock')+'<span>'+esc(bad)+'</span></span>':sc)+(team||'<span class="mute">No one on either team has it in a recorded pool.</span>')+'</div>'}
+function renderBudget(x){
+ $('budget').innerHTML='<h3>Comfort left <span class="mute" style="font-weight:500">· '+esc(SN('C9'))+' left, '+esc(SN('FLY'))+' right</span></h3>'+
+ ROLES.map(function(r){function cell(t){var R=x.rem(t,r,false);var done=x.st.picks[t][r];if(done)return'<span class="pk">'+pt(done,24)+ic('pick')+'</span>';if(!R.length)return'<span class="pip zero">'+ic('warn')+' 0</span>';return'<span class="cnt'+(R.length===1?' one':'')+'">'+R.length+'</span>'+R.map(function(p){return'<span title="'+esc(p.champ)+'">'+pt(p.champ,24)+'</span>'}).join('')}
+  return'<div class="brow">'+ri(r,true)+'<div class="bar">'+cell('C9')+'<button class="safe" data-safe="'+r+'" aria-pressed="'+!!S.safe[r]+'" title="Safe mode for '+esc(P('C9',r))+': only Core or 4+ game champions">Safe</button></div><div class="bar red">'+cell('FLY')+'</div></div>'}).join('')}
+var STL={alive:'alive',half:'half built',done:'complete',dead:'broken',empty:'needs 2+ champions'};
+function renderCombos(x){var rows=S.combos.map(function(cb){return{cb:cb,cs:comboState(x,cb)}}).filter(function(o){return o.cs.state!=='empty'});
+ var live=rows.filter(function(o){return o.cs.state!=='dead'}),dead=rows.filter(function(o){return o.cs.state==='dead'});
+ function line(o){var reason=o.cs.dead.map(function(p){return p.c+' '+p.s}).join(', ');var need=o.cs.state==='half'?'needs '+o.cs.parts.filter(function(p){return p.s==='open'}).map(function(p){return p.c}).join(' + '):'';
+  return'<div class="cb"><span class="st '+(o.cs.state==='done'?'alive':o.cs.state)+'">'+STL[o.cs.state]+'</span><b>'+esc(SN(o.cb.team))+'</b><span>'+esc(o.cb.name)+'</span><span class="cpts">'+o.cs.parts.map(function(p){return'<span title="'+esc(p.c+' · '+p.s)+'">'+pt(p.c,24,p.s!=='open'&&p.s!=='ours')+'</span>'}).join('')+'</span>'+(reason?'<span class="mute">('+esc(reason)+')</span>':'')+(need?'<span style="color:var(--c9);font-weight:600">'+esc(need)+'</span>':'')+'</div>'}
+ var order={half:0,alive:1,done:2};live.sort(function(a,b){return order[a.cs.state]-order[b.cs.state]||(a.cb.team<b.cb.team?-1:1)});
+ $('combos').innerHTML='<h3>Combos <span class="mute" style="font-weight:500">· edit them in the Sheet tab</span></h3>'+(live.length?live.map(line).join(''):'<span class="mute">No combo is still possible.</span>')+(dead.length?'<details style="margin-top:6px"><summary class="mute" style="font-weight:500;font-size:13px">'+dead.length+' broken combos</summary>'+dead.map(line).join('')+'</details>':'')}
+
+/* ---------- prep ---------- */
+function sim(first){var g0=G();if(g0.w||g0.a.length||!gameUsable(S.cur))return null;var keep=g0.first;g0.first=first;var steps=[];
+ try{for(var i=0;i<20;i++){var t=actor(g0,i),k=ORDER[i].k,x=ctx();var bm=best(x,t,k,1)[0];if(!bm)break;
+  if(t==='C9')steps.push((k==='ban'?'Ban':'Pick')+' <b>'+esc(bm.c)+'</b> <span class="mute">· step '+(i+1)+' · '+esc(why(x,t,bm))+'</span>');else steps.push('<span class="mute">'+esc(SN(t))+' likely '+k+'s '+esc(bm.c)+' (step '+(i+1)+')</span>');g0.a.push(bm.c)}}
+ finally{g0.a=[];g0.first=keep}return steps}
+function renderPrep(){var g=G();$('prepTitle').textContent='Game '+(S.cur+1)+' plan';
+ if(g.w||g.a.length||!gameUsable(S.cur)){$('plans').innerHTML='<p class="mute">This game has started or is not playable. Plans are made for a game that has not begun; pick an open game above, or follow the live suggestions.</p>'}
+ else{var A=sim('C9'),B=sim('FLY');$('plans').innerHTML=[['Plan A · '+SN('C9')+' has first pick',A],['Plan B · '+SN('FLY')+' has first pick',B]].map(function(p){return'<div class="plan"><h3>'+esc(p[0])+'</h3><ol>'+p[1].map(function(l){return'<li>'+l+'</li>'}).join('')+'</ol></div>'}).join('')}
+ var x=ctx();var ci=contestInfo(x,'C9');$('contested').innerHTML=ci.list.length?'<div class="alert"><b>Contested champions, most valuable first:</b> '+ci.list.slice(0,8).map(function(m){return esc(m.c)}).join(', ')+(ci.list.length>8?' and '+(ci.list.length-8)+' more':'')+'. The first-pick team can usually secure one before the other side picks twice; ban or accept losing the rest.</div>':'';
+ $('pools').innerHTML='<thead><tr><th>Player</th><th>Role</th><th class="num">Pool</th><th class="num">Gone</th><th class="num">Left</th><th>Still available this game</th></tr></thead><tbody>'+['C9','FLY'].map(function(t){return ROLES.map(function(r){var safeOn=t==='C9'&&S.safe[r];var all=S.pool.filter(function(p){return p.team===t&&p.role===r&&p.tier!=='avoid'&&(p.g>0||p.tier==='core')&&(!safeOn||isSafe(p))}).concat(intelRows(t,r));var left=x.rem(t,r,false);
+  return'<tr><td><b>'+esc(P(t,r))+'</b> <span class="mute">'+esc(SN(t))+'</span>'+(safeOn?' <span class="chip good">safe mode</span>':'')+'</td><td>'+ri(r,true)+'</td><td class="num">'+all.length+'</td><td class="num">'+(all.length-left.length)+'</td><td class="num" style="'+(left.length<=1?'color:var(--red);font-weight:800':'')+'">'+left.length+'</td><td>'+(left.map(function(p){return esc(p.champ)}).join(', ')||'<b style="color:var(--red)">none: off-pool</b>')+'</td></tr>'}).join('')}).join('')+'</tbody>';
+}
+function strip(s){return s.replace(/<[^>]+>/g,'').replace(/&#39;/g,"'").replace(/&amp;/g,'&')}
+function brief(){var x=ctx(),A=sim('C9'),B=sim('FLY'),s=wins(5);
+ return['# Game '+(S.cur+1)+' prep · '+TN('C9')+' vs '+TN('FLY')+(S.sample?' (sample data)':''),'','Series: '+SN('C9')+' '+s.C9+'–'+s.FLY+' '+SN('FLY'),A?'\n## Plan A ('+SN('C9')+' first pick)\n'+A.map(function(l,i){return(i+1)+'. '+strip(l)}).join('\n'):'',B?'\n## Plan B ('+SN('FLY')+' first pick)\n'+B.map(function(l,i){return(i+1)+'. '+strip(l)}).join('\n'):'','\n## Comfort left'].concat(['C9','FLY'].map(function(t){return ROLES.map(function(r){return'- '+P(t,r)+' ('+SN(t)+' '+r+'): '+(x.rem(t,r,false).map(function(p){return p.champ}).join(', ')||'none')}).join('\n')})).join('\n')}
+
+/* ---------- coach card: mutually exclusive buckets ---------- */
+/* if-then branches: the other team's three likeliest next moves, and our best answer to each */
+var IFC={k:null,v:null};function ifThen(){var g=G();var ck=JSON.stringify([S.cur,g.a,g.w,VER]);if(IFC.k===ck)return IFC.v;var res=ifThen0();IFC.k=ck;IFC.v=res;return res}
+function ifThen0(){var g=G();if(g.w||!gameUsable(S.cur))return{pre:[],rows:[]};var base=g.a.length,pre=[],rows=[];
+ try{while(g.a.length<20&&actor(g,g.a.length)!=='FLY'){var k0=ORDER[g.a.length].k,m0=best(ctx(),'C9',k0,1)[0];if(!m0)break;pre.push(k0+' '+m0.c);g.a.push(m0.c)}
+  if(g.a.length<20){var j=g.a.length,kj=ORDER[j].k;var opts=best(ctx(),'FLY',kj,5);
+   opts.forEach(function(o){var mark=g.a.length;g.a.push(o.c);var extra=[];while(g.a.length<20&&actor(g,g.a.length)==='FLY'){var kf=ORDER[g.a.length].k,mf=best(ctx(),'FLY',kf,1)[0];if(!mf)break;extra.push(kf+' '+mf.c);g.a.push(mf.c)}
+    var ours=null,ko=null;if(g.a.length<20){ko=ORDER[g.a.length].k;var cands=best(ctx(),'C9',ko,3);ours=cands.filter(function(m){return!m.sec})[0]||cands[0]}
+    rows.push({first:o.c,kind:kj,extra:extra.join(', '),their:kj+' '+o.c,ours:ours?ko+' '+ours.c:(g.a.length<20?'no approved suggestion: coach decides':'draft complete'),key:ours?ours.c:'',why:ours?(ko==='pick'?P('C9',ours.role)+' '+ours.role+(ours.row?' comfort':' · off-pool'):(ours.mb?'staff must-ban':ours.theirNow.who.length?ours.theirNow.who.map(function(w){return P('FLY',w.r)+"'s "+w.r}).join(', '):ours.rb&&ours.rb.length?'banned in '+ours.rb.join(', '):'patch threat')):''});
+    while(g.a.length>mark)g.a.pop()})}}
+ finally{while(g.a.length>base)g.a.pop()}
+ var grp=[],byK={};rows.forEach(function(r){var k=r.ours+'|'+r.why;if(!byK[k]){byK[k]={their:[],ex:[],ours:r.ours,why:r.why};grp.push(byK[k])}byK[k].their.push(r.their);byK[k].ex.push(r.extra)});
+ var lst=function(L){return L.length>1?L.slice(0,-1).join(', ')+' or '+L[L.length-1]:L[0]};
+ grp.forEach(function(gq){var names=gq.their.map(function(t){return t.replace(/^(ban|pick) /,'')});var kind=gq.their[0].split(' ')[0];var ex=gq.ex.filter(function(e,i){return gq.ex.indexOf(e)===i});gq.their=(grp.length===1&&names.length>1?kind+' any of ':kind+' ')+lst(names)+(ex.length===1&&ex[0]?', then '+ex[0]:ex.length>1?', then their likeliest follow-up':'')});
+ return{pre:pre,rows:grp}}
+function cardData(){var ift=ifThen();var g=G(),ass=[];if(!g.w){while(g.a.length<20&&actor(g,g.a.length)!=='C9'){var k=ORDER[g.a.length].k,m=best(ctx(),actor(g,g.a.length),k,1)[0];if(!m)break;g.a.push(m.c);ass.push(k+' '+m.c)}}
+ var d;try{d=cardData0()}finally{for(var q=0;q<ass.length;q++)g.a.pop()}d.ift=ift;if(ass.length)d.lines.unshift(SN('FLY')+' to act. Most likely: '+ass.join(', ')+(d.ift.rows.length?'. Other answers: see If/then below.':'. Check before using the lines below.'));return d}
+function cardData0(){var x=ctx(),s=wins(5);var ci=contestInfo(x,'C9');var used={};function claim(c){if(used[c])return false;used[c]=1;return true}
+ var take=ci.list.filter(function(m){return ci.secure[m.c]}).map(function(m){claim(m.c);return{c:m.c,roles:m.a.who.map(function(w){return w.r}),note:m.a.who.map(function(w){return P('C9',w.r)+' '+w.r}).join(', ')}});
+ var bans=best(x,'C9','ban',6).filter(function(m){return m.v>0&&(m.theirNow.who.length||m.mb)&&!used[m.c]}).slice(0,3).map(function(m){claim(m.c);return{c:m.c,note:(m.mb?'staff must-ban'+(m.theirNow.who.length?'; ':''):'')+m.theirNow.who.map(function(w){return P('FLY',w.r)+(w.k===1?"'s last ":"'s ")+w.r}).join(', ')}});
+ var ourLast=function(m){return m.a.who.some(function(w){return w.k===1})};var risk=ci.list.filter(function(m){return ci.atRisk[m.c]&&!ourLast(m)&&!used[m.c]}).map(function(m){claim(m.c);return{c:m.c,note:'both teams need it'}});var riskOurs={};ci.list.forEach(function(m){if(ci.atRisk[m.c]&&ourLast(m)){riskOurs[m.c]=1;claim(m.c)}});
+ var never=[];ROLES.forEach(function(r){var f=x.rem('FLY',r,false);if(f.length===1&&!x.st.picks.FLY[r]&&claim(f[0].champ))never.push({c:f[0].champ,note:P('FLY',r)+' · '+r+' · last recorded'})});
+ var protect=[];ROLES.forEach(function(r){if(x.st.picks.C9[r])return;var R=x.rem('C9',r,false);if(R.length>1)return;
+  var mine=S.pool.filter(function(p){return p.team==='C9'&&p.role===r}).map(function(p){return p.champ});var fb=CH.filter(function(c){return OG[c.n]&&OG[c.n][r]&&OG[c.n][r].t<=2&&!legal(x,c.n)&&!used[c.n]&&mine.indexOf(c.n)<0}).sort(function(a,b){return OG[a.n][r].t-OG[b.n][r].t||OG[b.n][r].pr-OG[a.n][r].pr})[0];
+  if(S.safe[r])fb=null;protect.push({c:R[0]?R[0].champ:null,r:r,p:P('C9',r),fb:fb?fb.n:null,safe:!!S.safe[r],cont:!!(R[0]&&riskOurs[R[0].champ])})});
+ var i=x.g.a.length,ph=i<6?'ban':i<12?'pick':i<16?'ban':i<20?'pick':'done';var lines=[];var c9turn=nextPick(x,'C9')<99;
+ if(ph==='pick'&&c9turn){var bp=best(x,'C9','pick',1)[0];if(bp&&actor(x.g,i)==='C9'){var ns=0;for(var q3=i;q3<20&&actor(x.g,q3)==='C9'&&ORDER[q3].k==='pick';q3++)ns++;take=take.filter(function(t){return t.c!==bp.c&&t.roles.some(function(r){return r!==bp.role})}).slice(0,Math.max(0,ns-1))}if(bp)lines.push('Pick next: '+bp.c+' ('+(bp.row?P('C9',bp.role)+' '+bp.role+' comfort':P('C9',bp.role)+' '+bp.role+', off-pool')+').')}
+ var nb=0;for(var q2=i;q2<20&&ORDER[q2].k==='ban';q2++)if(actor(x.g,q2)==='C9')nb++;if(ph==='ban'&&bans.length&&nb)lines.push((i<6?'Ban':'Phase 2 ban')+(nb>1?'s: ':': ')+(function(L){return L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L[0]})(bans.slice(0,nb).map(function(b){return b.c+' ('+b.note+')'}))+'.'+(bans.length>nb?' Alternatives: '+bans.slice(nb).map(function(b){return b.c}).join(', ')+'.':''));
+ if(take.length)lines.push('If still open, take '+take.map(function(t){return t.c}).join(', ')+' with our pick before '+SN('FLY')+' picks.'+(risk.length?' '+risk.slice(0,3).map(function(t){return t.c}).join(', ')+(risk.length>3?' and '+(risk.length-3)+' more':'')+(risk.length>1?' are':' is')+' contested: '+SN('FLY')+' may take '+(risk.length>1?'them':'it')+' first'+(ph==='ban'?' unless we ban '+(risk.length>1?'them':'it'):'')+'.':''));else if(risk.length)lines.push(SN('FLY')+' picks first: '+risk[0].c+' may go to them'+(risk.length>1?'; '+risk.slice(1,4).map(function(t){return t.c}).join(', ')+(risk.length>4?' and '+(risk.length-4)+' more':'')+' also contested':'')+'.');
+ if(protect.length){var w=protect[0];lines.push(protect.map(function(p){return(p.c?p.p+' is down to '+p.c+' at '+p.r+(p.cont?' ('+SN('FLY')+' may take it first)':''):p.p+' has no '+(p.safe?'approved safe ':'recorded ')+p.r+' pick'+(p.safe?' (Safe is on)':''))+(p.fb?'; untested fallback '+p.fb+' (OP.GG tier '+OG[p.fb][p.r].t+')':'')}).join('; ')+'.')}
+ var combos=S.combos.map(function(cb){return{cb:cb,cs:comboState(x,cb)}}).filter(function(o){return o.cs.alive}).sort(function(p,q){return(q.cs.state==='half')-(p.cs.state==='half')||comboQ(q.cb)-comboQ(p.cb)});
+ return{x:x,s:s,take:take,risk:risk,bans:bans,never:never,protect:protect,lines:lines.slice(0,3),combos:combos}}
+function renderCard(){var d=cardData(),x=ctx(),g=x.g;
+ function blk(cls,items,f){return items.length?'<div class="blk '+cls+'">'+items.map(f).join('')+'</div>':'<p style="margin:0">None.</p>'}
+ function sec(h,cls,items,f){return items.length?h+blk(cls,items,f):''}
+ function it(n){return'<div>'+esc(n.c)+'<small>'+esc(n.note)+'</small></div>'}
+ var stepTxt=g.w?' · game finished':g.a.length>=20?' · draft complete':g.a.length?' · board as of step '+(g.a.length+1)+'/20':'';
+ $('paper').innerHTML='<h1>Game '+(S.cur+1)+' · '+esc(TN('C9'))+' vs '+esc(TN('FLY'))+'</h1><p class="sub">Series '+esc(SN('C9'))+' '+d.s.C9+'–'+d.s.FLY+' '+esc(SN('FLY'))+' · '+esc(SN('C9'))+' '+g.c9+' side · '+esc(SN(g.first))+' first pick'+stepTxt+' · printed '+new Date().toLocaleString()+(S.sample?' · sample data':'')+'</p>'+
+ '<ol class="top">'+d.lines.map(function(l){return'<li>'+esc(l)+'</li>'}).join('')+'</ol>'+
+ (d.ift.rows.length?'<h2>If '+esc(SN('FLY'))+' does this → we do that'+(d.ift.pre.length?' (after our '+esc(d.ift.pre.join(', '))+')':'')+'</h2><table class="ift"><tbody>'+d.ift.rows.map(function(r){return'<tr><td>If they <b>'+esc(r.their)+'</b></td><td>→ we <b>'+esc(r.ours)+'</b></td><td class="mute">'+esc(r.why)+'</td></tr>'}).join('')+'</tbody></table>':'')+
+ sec('<h2 class="b">Take if still open · our pick comes first</h2>','b',d.take,it)+
+ sec('<h2 class="r">Ban targets</h2>','r',d.bans,it)+
+ sec('<h2 class="y">Contested · they may take it first</h2>','y',d.risk.slice(0,3).concat(d.risk.length>3?[{c:'+'+(d.risk.length-3)+' more',note:d.risk.slice(3,9).map(function(n){return n.c}).join(', ')+(d.risk.length>9?' …':'')}]:[]),it)+
+ sec('<h2 class="r">Watch · their other last recorded picks</h2>','r',d.never,it)+
+ sec('<h2 class="b">Protect · our roles at one pick or none</h2>','b',d.protect,function(n){return'<div>'+(n.c?esc(n.c):'—')+'<small>'+esc(n.p)+' · '+n.r+(n.cont?' · they may take it':'')+(n.fb?' · fallback '+esc(n.fb):'')+'</small></div>'})+
+ (d.combos.length?'<h2>Combos still possible'+(d.combos.length>4?' · top 4 of '+d.combos.length:'')+'</h2><table><tbody>'+d.combos.slice(0,4).map(function(o){return'<tr><td><b>'+esc(SN(o.cb.team))+'</b></td><td>'+esc(o.cb.name)+'</td><td>'+esc(o.cs.list.join(' + '))+(o.cs.state==='half'?' (half built)':'')+'</td></tr>'}).join('')+'</tbody></table>':'')+
+ '<h2>Left per role · current board'+(d.lines[0]&&d.lines[0].indexOf(' to act. ')>0?', before '+esc(SN('FLY'))+'\'s move':'')+' · most played first</h2><table><thead><tr><th>Role</th><th>'+esc(SN('C9'))+'</th><th>'+esc(SN('FLY'))+'</th></tr></thead><tbody>'+ROLES.map(function(r){function c(t){if(x.st.picks[t][r])return esc(x.st.picks[t][r])+' (picked)';var R=x.rem(t,r,false).slice().sort(function(p,q){return q.g-p.g});return R.length?R.slice(0,5).map(function(p){return esc(p.champ)}).join(', ')+(R.length>5?' <span class="mute">+'+(R.length-5)+'</span>':''):'<span class="z">0</span>'}return'<tr><td><b>'+r+'</b></td><td>'+c('C9')+'</td><td>'+c('FLY')+'</td></tr>'}).join('')+'</tbody></table>'}
+function cardText(){var d=cardData();function L(a){return a.map(function(n){return n.c+(n.note?' ('+n.note+')':'')}).join(', ')||'none'}
+ return['GAME '+(S.cur+1)+' · '+SN('C9')+' vs '+SN('FLY')+(S.sample?' (sample data)':'')].concat(d.lines.map(function(l,i){return(i+1)+'. '+l}),['','TAKE: '+L(d.take),'BAN: '+L(d.bans),'AT RISK: '+L(d.risk),'WATCH: '+L(d.never),'PROTECT: '+(d.protect.map(function(n){return(n.c||'—')+' ('+n.p+' '+n.r+(n.fb?', fallback '+n.fb:'')+')'}).join(', ')||'none'),'IF-THEN: '+(d.ift.rows.map(function(r){return'if they '+r.their+' -> we '+r.ours}).join('; ')||'none'),'COMBOS: '+(d.combos.map(function(o){return SN(o.cb.team)+' '+o.cs.list.join('+')}).join(', ')||'none')]).join('\n')}
+
+/* ---------- players: OP.GG-style profile cards ---------- */
+var REGIONS=[['na','NA'],['euw','EUW'],['eune','EUNE'],['kr','KR'],['br','BR'],['jp','JP'],['lan','LAN'],['las','LAS'],['oce','OCE'],['tr','TR'],['vn','VN'],['tw','TW'],['me','ME'],['sg','SG']];
+function profUrl(id){var i=id.lastIndexOf('#');if(i<1)return null;return'https://op.gg/lol/summoners/'+S.region+'/'+encodeURIComponent(id.slice(0,i).trim())+'-'+encodeURIComponent(id.slice(i+1).trim())}
+function renderPlayers(){var x=ctx();
+ $('region').innerHTML=REGIONS.map(function(r){return'<option value="'+r[0]+'"'+(S.region===r[0]?' selected':'')+'>'+r[1]+'</option>'}).join('');
+ $('ogsrc').textContent='Champion stats: OP.GG ranked solo queue, Emerald+, all servers. TOP/JGL '+OPGG_META.TOP+'; MID/BOT/SUP '+OPGG_META.MID+'. Solo queue is a patch signal, not pro play.';
+ $('pgrid').innerHTML=['C9','FLY'].map(function(t){return ROLES.map(function(r){
+  var gone0=function(p){return!!(x.L[p.champ]||pickedElsewhere(p.champ)||x.st.used[p.champ]||p.tier==='avoid')};var rows=S.pool.filter(function(p){return p.team===t&&p.role===r}).sort(function(a,b){return gone0(a)-gone0(b)||b.g-a.g||b.w-a.w});var left=x.rem(t,r,false);var id=(S.ids[t]||{})[r]||'';var url=id?profUrl(id):null;
+  var mx=Math.max.apply(null,rows.map(function(p){return p.g}).concat([1]));
+  var inPool={};rows.forEach(function(p){inPool[p.champ]=1});
+  var meta=CH.filter(function(c){return OG[c.n]&&OG[c.n][r]&&!inPool[c.n]&&!legal(x,c.n)}).sort(function(a,b){return OG[a.n][r].t-OG[b.n][r].t||OG[b.n][r].pr-OG[a.n][r].pr}).slice(0,4);
+  return'<div class="pcard '+(t==='C9'?'u':'o')+'"><div class="pch">'+ri(r)+'<div class="nm"><b>'+esc(P(t,r))+'</b><small>'+esc(TN(t))+' · '+r+'</small></div><div class="left" style="color:'+(left.length<=1?'var(--red)':'inherit')+'">'+left.length+'<small>comfort left</small></div></div>'+
+  '<div class="rid"><input data-rid="'+t+'|'+r+'" value="'+esc(id)+'" placeholder="Riot ID, e.g. Name#TAG" aria-label="Riot ID of '+esc(P(t,r))+'">'+(url?'<a href="'+url+'" target="_blank" rel="noopener">OP.GG ↗</a>':'<span class="mute">add ID</span>')+'</div>'+
+  rows.map(function(p){var lk=x.L[p.champ]||pickedElsewhere(p.champ);var used=x.st.used[p.champ];var unsafe=t==='C9'&&S.safe[r]&&!isSafe(p);var gone=lk||used||p.tier==='avoid'||unsafe;var d=OG[p.champ]&&OG[p.champ][r];var wr=shr(p.g,p.w);
+   return'<div class="prow'+(gone?' gone':'')+'">'+pt(p.champ,32,!!gone)+'<div class="cn"><b>'+esc(p.champ)+'</b><small>'+(lk?ic('lock')+' '+esc(SN(lk.team))+' G'+lk.g:used?'used this game':p.tier==='avoid'?'avoid':unsafe?'not safe':p.tier==='core'?'core':'')+(d&&!gone?' '+tb(d.t)+'SoloQ '+d.wr.toFixed(1)+'%':'')+'</small></div>'+
+   '<div class="wlb" style="width:'+Math.max(30,Math.round(p.g/mx*100))+'%">'+(p.w?'<span class="w" style="flex:'+p.w+'">'+(p.g>=3?p.w+'W':'')+'</span>':'')+(p.g-p.w?'<span class="l" style="flex:'+(p.g-p.w)+'">'+(p.g>=3?(p.g-p.w)+'L':'')+'</span>':'')+'</div><span class="wrp '+(wr>=.6?'hi':wr<.5?'lo':'')+'" title="'+p.w+' wins, '+(p.g-p.w)+' losses; '+Math.round(wr*100)+'% after pulling toward 50% (Method)">'+p.w+'–'+(p.g-p.w)+'</span></div>'}).join('')+
+  ((function(){var L=(S.intel||[]).filter(function(i){return i.team===t&&i.role===r});return L.length?'<div class="pmeta"><b>Staff intel</b><div class="row">'+L.map(function(i){var gone=x.L[i.champ]||x.st.used[i.champ];return'<span title="'+esc(i.note||'')+'" style="'+(gone?'opacity:.45;text-decoration:line-through':'')+'">'+pt(i.champ,22)+esc(i.champ)+' <small class="mute">'+esc(ITAG[i.tag])+'</small></span>'}).join('')+'</div></div>':''})())+
+  '<div class="pmeta"><b>Strong in solo queue ('+(r==='TOP'||r==='JGL'?'patch 16.24':'patch 16.21')+'), not in his pool</b><div class="row">'+(meta.length?meta.map(function(c){var d=OG[c.n][r];return'<a href="'+ogUrl(c.n,r,'build')+'" target="_blank" rel="noopener" title="Open '+esc(c.n)+' on OP.GG">'+pt(c.n,22)+tb(d.t)+esc(c.n)+'</a>'}).join(''):'<span class="mute">none</span>')+'</div></div></div>'}).join('')}).join('')}
+$('region').addEventListener('change',function(e){S.region=e.target.value;commit()});
+$('pgrid').addEventListener('change',function(e){var k=e.target.getAttribute('data-rid');if(!k)return;var a=k.split('|');if(!S.ids[a[0]])S.ids[a[0]]={};var v=e.target.value.trim();if(v&&v.indexOf('#')<1){e.target.setCustomValidity('Use Name#TAG');e.target.reportValidity&&e.target.reportValidity();return}e.target.setCustomValidity('');S.ids[a[0]][a[1]]=v;commit()});
+
+/* ---------- sheet ---------- */
+function renderSheet(){var tf=$('teamF');var fv=tf.value;tf.innerHTML='<option value="">Both teams</option><option value="C9">'+esc(SN('C9'))+'</option><option value="FLY">'+esc(SN('FLY'))+'</option>';tf.value=fv;var f=fv;var rows=S.pool.filter(function(p){return!f||p.team===f});
+ $('teams').innerHTML='<thead><tr><th>Team</th><th>Name</th><th>Short</th>'+ROLES.map(function(r){return'<th>'+r+'</th>'}).join('')+'</tr></thead><tbody>'+['C9','FLY'].map(function(t){var T=S.teams[t];return'<tr data-team="'+t+'"><td class="mute" style="padding-top:10px">'+(t==='C9'?'Us':'Opponent')+'</td><td><input data-tf="name" value="'+esc(T.name)+'" aria-label="Team name"></td><td><input data-tf="short" value="'+esc(T.short)+'" maxlength="5" aria-label="Short name" style="width:5em"></td>'+ROLES.map(function(r){return'<td><input data-tf="p-'+r+'" value="'+esc(T.p[r])+'" aria-label="'+r+' player"></td>'}).join('')+'</tr>'}).join('')+'</tbody>';
+ $('sheet').innerHTML='<thead><tr><th>Team</th><th>Role</th><th>Player</th><th>Champion</th><th class="num">Games</th><th class="num">Wins</th><th>Est.</th><th>Coach tier</th><th>Note</th><th></th></tr></thead><tbody>'+rows.map(function(p){return'<tr data-id="'+p.id+'">'+
+ '<td><select data-f="team" aria-label="Team">'+['C9','FLY'].map(function(t){return'<option value="'+t+'"'+(p.team===t?' selected':'')+'>'+esc(SN(t))+'</option>'}).join('')+'</select></td>'+
+ '<td><select data-f="role" aria-label="Role">'+ROLES.map(function(r){return'<option'+(p.role===r?' selected':'')+'>'+r+'</option>'}).join('')+'</select></td>'+
+ '<td class="mute" style="padding-top:10px">'+esc(P(p.team,p.role))+'</td>'+
+ '<td><input data-f="champ" list="champs" value="'+esc(p.champ)+'" aria-label="Champion"></td>'+
+ '<td><input data-f="g" type="number" min="0" value="'+p.g+'" aria-label="Games"></td>'+
+ '<td><input data-f="w" type="number" min="0" value="'+p.w+'" aria-label="Wins"></td>'+
+ '<td class="mute" style="padding-top:10px;white-space:nowrap">'+pct(shr(p.g,p.w))+(p.g<5?' <span class="low">n&lt;5</span>':'')+'</td>'+
+ '<td><select data-f="tier" aria-label="Coach tier">'+[['auto','Auto'],['core','Core'],['avoid','Avoid']].map(function(o){return'<option value="'+o[0]+'"'+(p.tier===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></td>'+
+ '<td><input data-f="note" value="'+esc(p.note)+'" aria-label="Note"></td><td><button class="x" data-del="'+p.id+'" aria-label="Delete row">✕</button></td></tr>'}).join('')+'</tbody>';
+ var x=ctx();
+ $('intelSheet').innerHTML='<thead><tr><th>Team</th><th>Role</th><th>Champion</th><th>Type</th><th>Note (source, date)</th><th></th></tr></thead><tbody>'+(S.intel.length?S.intel.map(function(i){return'<tr data-iid="'+i.id+'"><td><select data-f="team" aria-label="Team">'+['C9','FLY'].map(function(t){return'<option value="'+t+'"'+(i.team===t?' selected':'')+'>'+esc(SN(t))+'</option>'}).join('')+'</select></td><td><select data-f="role" aria-label="Role">'+ROLES.map(function(r){return'<option'+(i.role===r?' selected':'')+'>'+r+'</option>'}).join('')+'</select></td><td><input data-f="champ" list="champs" value="'+esc(i.champ)+'" aria-label="Champion"></td><td><select data-f="tag" aria-label="Type">'+Object.keys(ITAG).map(function(k){return'<option value="'+k+'"'+(i.tag===k?' selected':'')+'>'+ITAG[k]+'</option>'}).join('')+'</select></td><td><input data-f="note" value="'+esc(i.note||'')+'" aria-label="Note"></td><td><button class="x" data-idel="'+i.id+'" aria-label="Delete intel row">✕</button></td></tr>'}).join(''):'<tr><td colspan="6" class="mute">No staff intel yet.</td></tr>')+'</tbody>';
+ $('comboSheet').innerHTML='<thead><tr><th>Team</th><th>Name</th><th>Champions (comma separated)</th><th>Now</th><th>Note</th><th></th></tr></thead><tbody>'+S.combos.map(function(c){var cs=comboState(x,c);return'<tr data-cid="'+c.id+'"><td><select data-f="team" aria-label="Team">'+['C9','FLY'].map(function(t){return'<option value="'+t+'"'+(c.team===t?' selected':'')+'>'+esc(SN(t))+'</option>'}).join('')+'</select></td><td><input data-f="name" value="'+esc(c.name)+'" aria-label="Combo name"></td><td><input data-f="champs" value="'+esc(c.champs)+'" aria-label="Champions"></td><td style="padding-top:10px"><span class="st '+(cs.state==='done'?'alive':cs.state==='empty'?'dead':cs.state)+'">'+STL[cs.state]+'</span></td><td><input data-f="note" value="'+esc(c.note)+'" aria-label="Note"></td><td><button class="x" data-cdel="'+c.id+'" aria-label="Delete combo">✕</button></td></tr>'}).join('')+'</tbody>';
+ $('log').innerHTML='<thead><tr><th>Game</th>'+ORDER.map(function(o,i){return'<th>'+(i+1)+' '+(o.k==='ban'?'B':'P')+'</th>'}).join('')+'<th>Winner</th></tr></thead><tbody>'+S.series.map(function(g,gi){return'<tr><td><b>G'+(gi+1)+'</b></td>'+ORDER.map(function(o,i){return'<td style="color:'+(g.a[i]?(actor(g,i)==='C9'?'var(--c9)':'var(--red)'):'inherit')+'">'+(g.a[i]?esc(g.a[i]):'·')+'</td>'}).join('')+'<td>'+(g.w?esc(SN(g.w)):'')+'</td></tr>'}).join('')+'</tbody>'}
+function tsv(){return['Team\tRole\tChampion\tGames\tWins\tCoach tier\tNote'].concat(S.pool.map(function(p){return[SN(p.team),p.role,p.champ,p.g,p.w,p.tier,p.note].join('\t')})).join('\n')}
+function findChamp(n){n=String(n).trim().toLowerCase();return CH.filter(function(c){return c.n.toLowerCase()===n})[0]}
+function teamKey(v){v=String(v).trim().toUpperCase();if(v==='C9'||v===SN('C9').toUpperCase()||v===TN('C9').toUpperCase()||v==='US')return'C9';if(v==='FLY'||v===SN('FLY').toUpperCase()||v===TN('FLY').toUpperCase()||v==='THEM')return'FLY';return null}
+function importTsv(txt){var n=0,bad=[];txt.split(/\r?\n/).forEach(function(line,li){if(!line.trim())return;var c=line.split(line.indexOf('\t')>=0?'\t':',').map(function(s){return s.trim().replace(/^"(.*)"$/,'$1').trim()});if(/^team$/i.test(c[0]))return;
+ var AL={TOP:'TOP',JGL:'JGL',JG:'JGL',JUNGLE:'JGL',JUN:'JGL',MID:'MID',MIDDLE:'MID',BOT:'BOT',BOTTOM:'BOT',ADC:'BOT',AD:'BOT',SUP:'SUP',SUPP:'SUP',SUPPORT:'SUP'};var T=teamKey(c[0]),R=AL[(c[1]||'').toUpperCase()]||'';var m=findChamp(c[2]||'');var g=/^\d+$/.test(c[3]||'')?+c[3]:NaN,w=/^\d+$/.test(c[4]||'')?+c[4]:NaN;
+ var why=!T?'unknown team "'+c[0]+'"':ROLES.indexOf(R)<0?'unknown role "'+c[1]+'"':!m?'unknown champion "'+c[2]+'"':isNaN(g)||isNaN(w)||g<0||w<0?'games and wins must be whole numbers ≥ 0':w>g?'more wins than games':'';
+ if(why){bad.push('line '+(li+1)+': '+why);return}
+ var ex=S.pool.filter(function(p){return p.team===T&&p.role===R&&p.champ===m.n});var tier=(c[5]||'').toLowerCase();var rec={team:T,role:R,champ:m.n,g:g,w:w};if(c.length>5)rec.tier=tier==='core'||tier==='avoid'?tier:'auto';else if(!ex.length)rec.tier='auto';if(c.length>6)rec.note=clean(c.slice(6).join(line.indexOf('\t')>=0?' ':', '));else if(!ex.length)rec.note='';
+ S.sample=false;if(ex.length){for(var k in rec)ex[0][k]=rec[k];S.pool=S.pool.filter(function(p){return p===ex[0]||ex.indexOf(p)<0})}else{rec.id=S.nextId++;S.pool.push(rec)}n++});return[n,bad]}
+function renderW(){$('weights').innerHTML=WL.map(function(w){return'<label>'+w[1]+'<input type="number" step="0.1" min="0" data-w="'+w[0]+'" value="'+S.w[w[0]]+'"></label>'}).join('')}
+
+/* ---------- clock ---------- */
+var clock=30,timer=null;
+function stopClock(){clearInterval(timer);timer=null;clock=30}
+function toggleClock(){if(timer){stopClock();render();return}clock=30;timer=setInterval(function(){clock--;var c=$('clock');if(c){c.textContent=clock+'s';c.className='clock'+(clock<=10?' low':'')}if(clock<=0){clearInterval(timer);timer=null}},1000);render()}
+
+/* ---------- copy with fallback for older browsers ---------- */
+function copyText(t,el){function fb(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);el.textContent=ok?'Copied.':'Copy was blocked here. Select the text and copy it by hand.'}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){el.textContent='Copied.'},fb)}else fb()}catch(e){fb()}}
+
+/* ---------- views ---------- */
+function route(){view=(location.hash||'#live').slice(1);try{window.scrollTo(0,0)}catch(e){}if(['live','prep','players','card','sheet','method'].indexOf(view)<0)view='live';
+ var secs=document.querySelectorAll('section[data-view]');for(var i=0;i<secs.length;i++)secs[i].className=secs[i].getAttribute('data-view')===view?'on':'';
+ var tabs=document.querySelectorAll('[data-tab]');for(var j=0;j<tabs.length;j++){if(tabs[j].getAttribute('data-tab')===view)tabs[j].setAttribute('aria-current','page');else tabs[j].removeAttribute('aria-current')}render()}
+window.addEventListener('hashchange',route);
+
+/* ---------- events ---------- */
+function goGame(i){if(i<0||i>4||!gameUsable(i))return;S.cur=i;msg='';stopClock();commit()}
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('button'):null;if(!b||b.disabled)return;var d=function(k){return b.getAttribute(k)};
+ if(d('data-lock')!=null){lock(d('data-lock'));return}
+ if(d('data-g')!=null){goGame(+d('data-g'));return}
+ if(d('data-role')!=null){role=d('data-role');render();return}
+ if(d('data-safe')){var r=d('data-safe');S.safe[r]=!S.safe[r];commit();return}
+ if(d('data-win')){finish(d('data-win'));return}
+ if(d('data-del')){var id=+d('data-del');S.pool=S.pool.filter(function(p){return p.id!==id});commit();return}
+ if(d('data-idel')){var iid=+d('data-idel');S.intel=S.intel.filter(function(i){return i.id!==iid});commit();return}
+ if(d('data-cdel')){var cid=+d('data-cdel');S.combos=S.combos.filter(function(c){return c.id!==cid});commit();return}
+ var a=d('data-act');if(a==='focus'){focus=!focus;try{localStorage.setItem('dd_focus',focus?'1':'0')}catch(e){}render();return}if(a==='undo')undo();if(a==='redo')redo();if(a==='clock')toggleClock();
+ if(a==='swapFirst'){G().first=other(G().first);commit()}if(a==='swapSide'){G().c9=G().c9==='blue'?'red':'blue';commit()}});
+document.addEventListener('change',function(e){var el=e.target,c=el.getAttribute&&el.getAttribute('data-ro');if(!c)return;var g=G(),st=gameState(g);var t=st.by[c];var to=el.value,from=st.roleOf[c];var other2=st.picks[t][to];g.ro[c]=to;if(other2&&other2!==c)g.ro[other2]=from;commit()});
+function insp(e){var b=e.target.closest?e.target.closest('[data-i]'):null;if(b)inspect(b.getAttribute('data-i'))}
+$('grid').addEventListener('mouseover',insp);$('grid').addEventListener('focusin',insp);
+q.addEventListener('input',function(){msg='';renderGrid(ctx())});
+$('showLocked').addEventListener('change',function(e){showL=e.target.checked;renderGrid(ctx())});
+q.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'){e.preventDefault();var x=ctx();var t=q.value.trim().toLowerCase();if(!t)return;
+ var m=findChamp(t)||lastList.filter(function(c){return!legal(x,c.n)})[0];if(m)lock(m.n);else{msg='No available champion matches "'+q.value+'".';render()}}
+ if(e.key==='Escape'){q.value='';q.blur();renderGrid(ctx())}});
+document.addEventListener('keydown',function(e){if(e.isComposing||e.keyCode===229)return;var tag=document.activeElement?document.activeElement.tagName:'';var typing=/INPUT|TEXTAREA|SELECT/.test(tag);
+ if((e.metaKey||e.ctrlKey)&&(e.key==='z'||e.key==='Z')&&!typing&&view==='live'){e.preventDefault();if(e.shiftKey)redo();else undo();return}
+ if(typing||e.metaKey||e.ctrlKey||e.altKey||view!=='live')return;
+ if(e.key==='/'){e.preventDefault();q.focus();return}
+ if(/^[123]$/.test(e.key)){var c=document.querySelectorAll('#move .card')[+e.key-1];if(c){e.preventDefault();lock(c.getAttribute('data-lock'))}return}
+ if(e.key==='t'||e.key==='T'){toggleClock();return}
+ if(e.key==='f'||e.key==='F'){focus=!focus;try{localStorage.setItem('dd_focus',focus?'1':'0')}catch(er){}render();return}
+ if(e.key==='[')goGame(S.cur-1);if(e.key===']')goGame(S.cur+1)});
+$('teamF').addEventListener('change',renderSheet);
+$('teams').addEventListener('change',function(e){var el=e.target,tr=el.closest?el.closest('tr'):null;if(!tr)return;var t=tr.getAttribute('data-team'),f=el.getAttribute('data-tf'),v=el.value.trim();if(!v){$('teamMsg').textContent='A name cannot be empty.';renderSheet();return}
+ v=v.replace(/[<>&"']/g,'');if(f.indexOf('p-')===0)S.teams[t].p[f.slice(2)]=v;else S.teams[t][f]=v;$('teamMsg').textContent='Saved.';commit()});
+$('sheet').addEventListener('change',function(e){var el=e.target,tr=el.closest?el.closest('tr'):null;if(!tr)return;var id=+tr.getAttribute('data-id');var p=S.pool.filter(function(p){return p.id===id})[0];if(!p)return;var f=el.getAttribute('data-f');var v=el.value;
+ if(f==='g'||f==='w'){v=Math.max(0,parseInt(v,10)||0);if(f==='w')v=Math.min(v,p.g);if(f==='g'&&p.w>v)p.w=v}
+ if(f==='champ'){var m=findChamp(v);if(!m){$('sheetMsg').textContent='"'+v+'" is not a champion name; kept '+p.champ+'.';renderSheet();return}v=m.n}
+ var nx={team:p.team,role:p.role,champ:p.champ};nx[f]=v;if((f==='champ'||f==='team'||f==='role')&&S.pool.some(function(o){return o!==p&&o.team===nx.team&&o.role===nx.role&&o.champ===nx.champ})){$('sheetMsg').textContent=nx.champ+' is already in that '+nx.role+' pool. Edit that row instead.';renderSheet();return}
+ p[f]=v;S.sample=false;$('sheetMsg').textContent='Saved. Live draft, plan and card updated.';commit()});
+$('comboSheet').addEventListener('change',function(e){var el=e.target,tr=el.closest?el.closest('tr'):null;if(!tr)return;var id=+tr.getAttribute('data-cid');var c=S.combos.filter(function(c){return c.id===id})[0];if(!c)return;var f=el.getAttribute('data-f'),v=el.value;
+ if(f==='champs'){var names=v.split(',').map(function(s){return s.trim()}).filter(Boolean);var badN=names.filter(function(n){return!findChamp(n)});if(badN.length){$('sheetMsg').textContent='Not champion names: '+badN.join(', ')+'. Combo kept as it was.';renderSheet();return}if(names.length<2){$('sheetMsg').textContent='A combo needs at least two champions.'}v=names.map(function(n){return findChamp(n).n}).join(', ')}
+ c[f]=v;if(f!=='champs'||v.split(',').length>=2)$('sheetMsg').textContent='Combo saved.';commit()});
+$('addRow').onclick=function(){var t=$('teamF').value||'C9';var free=CH.filter(function(c){return!S.pool.some(function(p){return p.team===t&&p.role==='TOP'&&p.champ===c.n})&&c.r.indexOf('TOP')>=0})[0];S.pool.unshift({id:S.nextId++,team:t,role:'TOP',champ:free?free.n:'Aatrox',g:0,w:0,tier:'auto',note:''});commit();var i=$('sheet').querySelector('input[data-f=champ]');if(i)i.select()};
+$('addIntel').onclick=function(){S.intel.unshift({id:S.nextI++,team:'FLY',role:'TOP',champ:'Vayne',tag:'pocket',note:''});commit();var i=$('intelSheet').querySelector('input[data-f=champ]');if(i){i.focus();i.select&&i.select()}};
+$('intelSheet').addEventListener('change',function(e){var el=e.target,tr=el.closest?el.closest('tr'):null;if(!tr)return;var id=+tr.getAttribute('data-iid');var it=S.intel.filter(function(i){return i.id===id})[0];if(!it)return;var f=el.getAttribute('data-f'),v=el.value;
+ if(f==='champ'){var m=findChamp(v);if(!m){el.setCustomValidity('Unknown champion');el.reportValidity&&el.reportValidity();return}el.setCustomValidity('');v=m.n}if(f==='note')v=clean(v);it[f]=v;commit()});
+$('addCombo').onclick=function(){S.combos.unshift({id:S.nextC++,team:'C9',name:'New combo',champs:'',note:''});commit();var i=$('comboSheet').querySelector('input[data-f=champs]');if(i)i.focus()};
+$('copyTsv').onclick=function(){copyText(tsv(),$('sheetMsg'))};
+var armed='';
+function twice(k,el,txt,fn){if(armed===k){armed='';fn()}else{armed=k;el.textContent=txt;setTimeout(function(){if(armed===k)armed=''},4000)}}
+$('resetData').onclick=function(){twice('reset',$('sheetMsg'),'Press Reset again within 4 seconds to replace all your edits with the real 2026 data.',function(){S=fresh();commit();$('sheetMsg').textContent='Real 2026 data restored.'})};
+$('newSeries').onclick=function(){twice('new',$('teamMsg'),'Press again within 4 seconds to clear all five games (pools and combos stay).',function(){S.series=[blankGame(),blankGame(),blankGame(),blankGame(),blankGame()];S.cur=0;justFinished=-1;commit();$('teamMsg').textContent='New series ready at game 1.'})};
+$('copyJson').onclick=function(){copyText(JSON.stringify(S),$('teamMsg'))};
+$('loadJson').onclick=function(){var t=$('jsonBox').value.trim();try{var d=JSON.parse(t);if(!validSeries(d))throw 0;twice('json',$('teamMsg'),'Press Load again within 4 seconds to replace everything with this backup.',function(){S=d;S.v=3;fix();commit();$('jsonBox').value='';$('teamMsg').textContent='Backup loaded.'})}catch(e){$('teamMsg').textContent='That is not a DraftDesk backup. Use "Copy everything as JSON" to make one.'}};
+$('doPaste').onclick=function(){var r=importTsv($('paste').value);$('sheetMsg').textContent='Imported '+r[0]+' row'+(r[0]===1?'':'s')+'.'+(r[1].length?' Skipped '+r[1].length+': '+r[1].slice(0,4).join('; ')+(r[1].length>4?'…':''):'');if(r[0]&&!r[1].length)$('paste').value='';commit()};
+$('copyBrief').onclick=function(){copyText(brief(),$('copyMsg'))};
+$('copyCard').onclick=function(){copyText(cardText(),$('cardMsg'))};
+$('printCard').onclick=function(){try{window.print()}catch(e){}$('cardMsg').textContent='If no print window opened, use your browser\'s Print (⌘P / Ctrl+P); only the card prints.'};
+$('weights').addEventListener('change',function(e){var k=e.target.getAttribute('data-w');if(!k)return;var v=parseFloat(e.target.value);if(isNaN(v)||v<0){renderW();return}S.w[k]=v;commit()});
+$('resetW').onclick=function(){S.w=clone(W0);commit()};
+
+var dl=document.createElement('datalist');dl.id='champs';dl.innerHTML=CH.map(function(c){return'<option value="'+esc(c.n)+'">'}).join('');document.body.appendChild(dl);
+function loadDD(){try{if(!window.fetch||S.pics===false)return;fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(function(r){return r.json()}).then(function(v){if(v&&v[0]){DD=v[0];render()}})['catch'](function(){})}catch(e){}}
+function start(d){load(d);loadDD();var h=hot();if(h&&h.snapshot)h.snapshot(function(){return S});route()}
+var h0=hot();if(h0&&h0.ready)h0.ready(start);else start(h0&&h0.data);
+}
+</script>
+</body>
+</html>
