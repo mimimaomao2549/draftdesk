@@ -3,6 +3,7 @@ p=sync_playwright().start();b=p.chromium.launch(args=['--no-sandbox'])
 errs=[];bad=[];pg=b.new_page(viewport={'width':1440,'height':900});pg.on('pageerror',lambda e:errs.append(str(e)))
 for pat in ['**/fonts.googleapis.com/**','**/ddragon.leagueoflegends.com/**']: pg.route(pat,lambda r:r.abort())
 U=__import__('pathlib').Path(__file__).resolve().parent.parent.joinpath('index.html').as_uri()
+E=pg.evaluate
 def check(n,ok,info=''):
     print(('ok   ' if ok else 'FAIL ')+n,info)
     if not ok: bad.append(n)
