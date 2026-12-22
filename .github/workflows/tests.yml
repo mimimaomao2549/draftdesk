@@ -21,3 +21,5 @@ jobs:
       - run: python tests/review_fixes_test.py
       - run: python tests/round6_fixes_test.py
       - run: python tests/staff_intel_test.py
+      - run: python tests/round7_fixes_test.py
+      - run: python tests/round8_fixes_test.py

@@ -67,11 +67,13 @@ python tests/review_fixes_test.py    # one check per bug the blind reviewers fou
 python tests/coach_card_ifthen_test.py  # if/then branches; the board is unchanged afterwards
 python tests/staff_intel_test.py     # pocket pick and must-ban change the suggestions
 python tests/round6_fixes_test.py    # must-ban on the card, one consistent pick instruction, series score, colours
+python tests/round7_fixes_test.py    # card equals Live, intel edge cases, one A4 page in 70 states
+python tests/round8_fixes_test.py    # later-game bans, no ban targets after bans, print, import checks
 ```
 
 ## Continuous integration
 
-GitHub Actions runs all seven Playwright scripts on every push and pull request. They check the app flows, fail on JavaScript errors, and verify the Fearless guard and mobile view widths.
+GitHub Actions runs all nine Playwright scripts on every push and pull request. They check the app flows, fail on JavaScript errors, and verify the Fearless guard and mobile view widths.
 
 ## How it was built
 
