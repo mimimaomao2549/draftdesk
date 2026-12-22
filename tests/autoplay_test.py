@@ -11,6 +11,8 @@ for i in range(20):
     chips=pg.inner_text('#move .card .chips').replace('\n',' | ')
     print(f"{i+1:2} {st:14} {c.get_attribute('data-lock'):12} {pg.inner_text('#move .card .k').splitlines()[-1]:>5}  {chips}")
     pg.keyboard.press('1');pg.wait_for_timeout(30)
-print('ERR',errs)
 pg.goto(U+'#card');pg.wait_for_timeout(200);print(pg.inner_text('#paper')[:500])
+print('ERR',errs)
 b.close();p.stop()
+if errs:
+    raise SystemExit(1)

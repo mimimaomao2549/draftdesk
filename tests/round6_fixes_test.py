@@ -27,3 +27,5 @@ print('9 card at C9 2nd consecutive pick:',d)
 print('10 abbr:',E("['Brand','Braum','Gragas','Graves','Karma','Karthus','Kayle','Kayn','Malphite','Malzahar','Renekton','Rengar','Taliyah','Talon'].map(function(n){return ABBR[n]}).join(' ')"))
 vals=E("(function(){var s={};var d=0;for(var k in ABBR){if(s[ABBR[k]])d++;s[ABBR[k]]=1}return d})()");print('   duplicates left:',vals)
 print('ERR',errs);b.close();p.stop()
+if errs:
+    raise SystemExit(1)

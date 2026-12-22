@@ -26,3 +26,5 @@ print('8 safe: C9 off-pool picks =',offs,'| move text:',pg.inner_text('#move')[:
 pg.goto(U+'#live');E('localStorage.clear()');pg.reload();pg.wait_for_timeout(200)
 print('9 hover preview label:', 'base' in E("(function(){var el=document.querySelector('#grid [data-lock]');el.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));return document.getElementById('insp').innerText})()"))
 print('ERR',errs);b.close();p.stop()
+if errs:
+    raise SystemExit(1)

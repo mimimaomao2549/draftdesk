@@ -16,3 +16,5 @@ print('state unchanged:',pg.evaluate('JSON.stringify(G().a)')==before)
 print(pg.inner_text('#paper')[:700])
 pg.emulate_media(media='print');pg.pdf(path='card.pdf',format='A4') if False else None
 print('ERR',errs);b.close();p.stop()
+if errs:
+    raise SystemExit(1)

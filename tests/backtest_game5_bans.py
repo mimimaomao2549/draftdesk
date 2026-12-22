@@ -14,3 +14,5 @@ for i,r in enumerate(real):
     pg.wait_for_timeout(40)
 print('step now',pg.inner_text('#step .now b'),'ERR',errs)
 b.close();p.stop()
+if errs:
+    raise SystemExit(1)

@@ -69,6 +69,10 @@ python tests/staff_intel_test.py     # pocket pick and must-ban change the sugge
 python tests/round6_fixes_test.py    # must-ban on the card, one consistent pick instruction, series score, colours
 ```
 
+## Continuous integration
+
+GitHub Actions runs all seven Playwright scripts on every push and pull request. They check the app flows, fail on JavaScript errors, and verify the Fearless guard and mobile view widths.
+
 ## How it was built
 
 - **JetBrains:** see [How JetBrains tools were used](#how-jetbrains-tools-were-used).

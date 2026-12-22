@@ -24,3 +24,5 @@ print('bad name kept old:',E("S.intel[0].champ"))
 # backup roundtrip
 d=E("JSON.stringify(S)");E("localStorage.clear()");print('valid backup:',E("validSeries(JSON.parse(%r))"%d))
 print('ERR',errs);b.close();p.stop()
+if errs:
+    raise SystemExit(1)
