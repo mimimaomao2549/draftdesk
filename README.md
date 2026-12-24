@@ -84,7 +84,9 @@ GitHub Actions runs all nine Playwright scripts on every push and pull request. 
 
 ### How JetBrains tools were used
 
-_Fill in after step 4 of the checklist: what you did in WebStorm and with Junie, with the commit links._
+- **WebStorm** is where I kept the project and did all the Git work. Before every commit I went through the diff file by file, because I want to know what is actually changing, not just trust that it's fine.
+- **Junie** set up the automated tests. My thinking was simple: if the tests only run on one machine, nobody else can check them. So I asked Junie to run every Playwright test on each push with GitHub Actions. It wrote the workflow, and it also made the tests stricter: a script now fails on any JavaScript error, the real-data test checks that the Fearless guard really blocks Corki, and the mobile check fails if a view is wider than a 390 px phone. 9 files, 50 lines: commit [f52338c](https://github.com/mimimaomao2549/draftdesk/commit/f52338cc8fceec03514c080e79933e2e20f38cd6).
+- It paid off on the very next push. [Run #2](https://github.com/mimimaomao2549/draftdesk/actions/runs/51178765192) failed: one new test file was missing a line, and it never showed up on the machine where it was written. I fixed it and [run #3](https://github.com/mimimaomao2549/draftdesk/actions/runs/51184883398) passed. Honestly, that's exactly the kind of mistake I wanted CI to catch.
 
 ## Methodology
 

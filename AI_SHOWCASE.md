@@ -16,7 +16,29 @@ Eight rounds of blind review against a written rubric (logic, design, impact, pr
 
 ## Junie (JetBrains)
 
-_Fill in after step 4 of the checklist: the exact prompt you gave Junie, what it changed, and the commit link._
+**My prompt to Junie:**
+
+> This repo is a single-file web app (index.html) with seven Playwright scripts in tests/.
+> Please:
+> 1. Make every script in tests/ exit with a non-zero code when the page reports any JavaScript error (each script prints ERR followed by a list; fail when that list is not empty).
+> 2. In tests/real_data_test.py, also fail if the Fearless guard message does not appear after typing Corki, or if any view is wider than 390 px on the mobile page.
+> 3. Add .github/workflows/tests.yml that runs on every push and pull request: set up Python 3.12, pip install playwright, run "playwright install --with-deps chromium", then run all seven scripts.
+> 4. Run the scripts locally and fix anything in tests/ that stops them from running.
+> 5. Add a short "Continuous integration" section to README.md that says what the workflow checks.
+> Do not change index.html. Do not commit or push.
+
+(Copied from Junie's saved session log.)
+
+**What it changed** (commit [f52338c](https://github.com/mimimaomao2549/draftdesk/commit/f52338cc8fceec03514c080e79933e2e20f38cd6), 9 files, 50 lines):
+
+- Added `.github/workflows/tests.yml`: GitHub Actions installs Playwright and Chromium and runs every test script on each push and pull request.
+- Made the tests able to fail: each script now exits with an error when the page throws a JavaScript error, instead of only printing it.
+- Added real checks to `real_data_test.py`: the Fearless guard message must appear for Corki, and no view may be wider than 390 px on a phone.
+- Added a "Continuous integration" section to the README.
+
+**What I checked before committing:** Junie ran all seven scripts locally first, and all passed. Then I read the diff of every file in WebStorm and left untracked files out of the commit. I didn't want to commit something I couldn't explain. The first CI run passed ([run #1](https://github.com/mimimaomao2549/draftdesk/actions/runs/51153067322)).
+
+**Why it mattered:** the point of tests is that someone else can verify them, not just me. On the next push, CI caught a broken test file that had passed on the machine where it was written ([run #2](https://github.com/mimimaomao2549/draftdesk/actions/runs/51178765192) failed, [run #3](https://github.com/mimimaomao2549/draftdesk/actions/runs/51184883398) passed after the fix).
 
 ## What we decided ourselves
 
