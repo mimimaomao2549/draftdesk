@@ -4,7 +4,7 @@
 Cloud9 × JetBrains *Sky's The Limit* Hackathon 2026, Category 2 (Draft Management).
 
 **Live demo:** https://mimimaomao2549.github.io/draftdesk/
-**Video (under 3 min):** YOUR-YOUTUBE-LINK
+**Video (under 3 min):** https://youtu.be/F1i4e7UJwgo
 
 ---
 
@@ -27,7 +27,7 @@ Spreadsheets are flexible, but they don't apply the Fearless rule, don't show th
 | **Prep** | Analyst before the game | The full 20-step draft simulated for both first-pick scenarios. |
 | **Players** | Analyst, players | OP.GG-style player cards: pool, what's still available under Fearless, strong champions this patch the player doesn't play yet. |
 | **Coach card** | Head coach | One A4 page: the next move, an if/then table ("if they take X, we take Y"), take, ban, contested, roles to protect. |
-| **Sheet** | Analyst | Edit pools and combos like a spreadsheet; paste straight from Excel or Google Sheets. Every view updates from one series log. |
+| **Sheet** | Analyst | Edit pools and combos like a spreadsheet; paste straight from Excel or Google Sheets. Every view updates from one series log, which you can download or copy as CSV. |
 | **Staff intel** | Analyst | Mark what match records can't show: a pocket pick, a scrim priority, a must-ban against this team. It feeds every suggestion and is always labelled as staff intel, never as match results. |
 | **Method** | Everyone | How every score is built, every weight editable, known limits. |
 
@@ -69,11 +69,12 @@ python tests/staff_intel_test.py     # pocket pick and must-ban change the sugge
 python tests/round6_fixes_test.py    # must-ban on the card, one consistent pick instruction, series score, colours
 python tests/round7_fixes_test.py    # card equals Live, intel edge cases, one A4 page in 70 states
 python tests/round8_fixes_test.py    # later-game bans, no ban targets after bans, print, import checks
+python tests/series_csv_test.py      # series log CSV: header, 80 rows, roles, winner
 ```
 
 ## Continuous integration
 
-GitHub Actions runs all nine Playwright scripts on every push and pull request. They check the app flows, fail on JavaScript errors, and verify the Fearless guard and mobile view widths.
+GitHub Actions runs all ten Playwright scripts on every push and pull request. They check the app flows, fail on JavaScript errors, and verify the Fearless guard and mobile view widths.
 
 ## How it was built
 
@@ -87,6 +88,7 @@ GitHub Actions runs all nine Playwright scripts on every push and pull request. 
 - **WebStorm** is where I kept the project and did all the Git work. Before every commit I went through the diff file by file, because I want to know what is actually changing, not just trust that it's fine.
 - **Junie** set up the automated tests. My thinking was simple: if the tests only run on one machine, nobody else can check them. So I asked Junie to run every Playwright test on each push with GitHub Actions. It wrote the workflow, and it also made the tests stricter: a script now fails on any JavaScript error, the real-data test checks that the Fearless guard really blocks Corki, and the mobile check fails if a view is wider than a 390 px phone. 9 files, 50 lines: commit [f52338c](https://github.com/mimimaomao2549/draftdesk/commit/f52338cc8fceec03514c080e79933e2e20f38cd6).
 - It paid off on the very next push. [Run #2](https://github.com/mimimaomao2549/draftdesk/actions/runs/51178765192) failed: one new test file was missing a line, and it never showed up on the machine where it was written. I fixed it and [run #3](https://github.com/mimimaomao2549/draftdesk/actions/runs/51184883398) passed. Honestly, that's exactly the kind of mistake I wanted CI to catch.
+- **Junie** also built the series log CSV export (Sheet view) and its test. Along the way it pointed out that my spec got the blue/red side wrong, asked before fixing it, and added a test for that case. Details in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Methodology
 

@@ -40,6 +40,14 @@ Eight rounds of blind review against a written rubric (logic, design, impact, pr
 
 **Why it mattered:** the point of tests is that someone else can verify them, not just me. On the next push, CI caught a broken test file that had passed on the machine where it was written ([run #2](https://github.com/mimimaomao2549/draftdesk/actions/runs/51178765192) failed, [run #3](https://github.com/mimimaomao2549/draftdesk/actions/runs/51184883398) passed after the fix).
 
+### Second task: a CSV export, and Junie corrected my spec
+
+I gave Junie a real feature next (I wrote the prompt together with Claude): download or copy the whole series log as a CSV, one row per ban or pick, plus a test that checks the file against the real data (80 rows, first row game 1, step 1, FlyQuest bans Orianna). The prompt also said what not to touch: no ES2015+ syntax, no change to scoring or draft logic, no commit.
+
+Junie did it in 10 lines of `index.html` and a new test, and ran all ten test scripts. Then it pushed back on my spec. I had told it that the team picking first is the blue side. Junie pointed out that the app stores the side separately, and the "C9 side" button can change it without changing first pick, so the CSV would show the wrong side while Live and the coach card showed the right one. It asked before changing anything. I said yes, and it switched to the stored side and added a test for exactly that case.
+
+That's the part I wanted to show. The useful thing wasn't the 10 lines, it was that Junie read the code well enough to tell me my rule was wrong, and asked instead of guessing. I still read the whole diff and re-ran the tests before committing.
+
 ## What we decided ourselves
 
 - The product scope: a draft war room for the analyst plus a one-page card for the head coach.

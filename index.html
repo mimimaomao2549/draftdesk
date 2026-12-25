@@ -293,6 +293,7 @@ select{border:1px solid var(--line);border-radius:8px;background:var(--panel);pa
   <div class="box" style="margin-top:14px">
     <h2>Series log</h2>
     <p>Every ban and pick, in order. This log is the only record the app keeps; locks, pools, combos and suggestions are all worked out from it, so nothing can fall out of sync.</p>
+    <div class="row"><button id="saveCsv">Download CSV</button><button id="copyCsv">Copy CSV</button><span class="mute" id="csvMsg" style="font-size:13px" role="status"></span></div>
     <div class="scroll"><table class="log" id="log"></table></div>
   </div>
 </section>
@@ -874,6 +875,9 @@ function renderSheet(){var tf=$('teamF');var fv=tf.value;tf.innerHTML='<option v
  $('comboSheet').innerHTML='<thead><tr><th>Team</th><th>Name</th><th>Champions (comma separated)</th><th>Now</th><th>Note</th><th></th></tr></thead><tbody>'+S.combos.map(function(c){var cs=comboState(x,c);return'<tr data-cid="'+c.id+'"><td><select data-f="team" aria-label="Team">'+['C9','FLY'].map(function(t){return'<option value="'+t+'"'+(c.team===t?' selected':'')+'>'+esc(SN(t))+'</option>'}).join('')+'</select></td><td><input data-f="name" value="'+esc(c.name)+'" aria-label="Combo name"></td><td><input data-f="champs" value="'+esc(c.champs)+'" aria-label="Champions"></td><td style="padding-top:10px"><span class="st '+(cs.state==='done'?'alive':cs.state==='empty'?'dead':cs.state)+'">'+STL[cs.state]+'</span></td><td><input data-f="note" value="'+esc(c.note)+'" aria-label="Note"></td><td><button class="x" data-cdel="'+c.id+'" aria-label="Delete combo">✕</button></td></tr>'}).join('')+'</tbody>';
  $('log').innerHTML='<thead><tr><th>Game</th>'+ORDER.map(function(o,i){return'<th>'+(i+1)+' '+(o.k==='ban'?'B':'P')+'</th>'}).join('')+'<th>Winner</th></tr></thead><tbody>'+S.series.map(function(g,gi){return'<tr><td><b>G'+(gi+1)+'</b></td>'+ORDER.map(function(o,i){return'<td style="color:'+(g.a[i]?(actor(g,i)==='C9'?'var(--c9)':'var(--red)'):'inherit')+'">'+(g.a[i]?esc(g.a[i]):'·')+'</td>'}).join('')+'<td>'+(g.w?esc(SN(g.w)):'')+'</td></tr>'}).join('')+'</tbody>'}
 function tsv(){return['Team\tRole\tChampion\tGames\tWins\tCoach tier\tNote'].concat(S.pool.map(function(p){return[SN(p.team),p.role,p.champ,p.g,p.w,p.tier,p.note].join('\t')})).join('\n')}
+function seriesCsv(){var rows=[['Game','Step','Action','Team','Side','Champion','Role','Winner']];
+ S.series.forEach(function(g,gi){var ro=gameState(g).roleOf;g.a.forEach(function(c,i){var t=actor(g,i),pick=ORDER[i].k==='pick';rows.push([gi+1,i+1,pick?'Pick':'Ban',SN(t),(t==='C9')===(g.c9==='blue')?'Blue':'Red',c,pick?ro[c]:'',g.w?SN(g.w):''])})});
+ return rows.map(function(r){return r.map(function(v){return'"'+String(v).replace(/"/g,'""')+'"'}).join(',')+'\r\n'}).join('')}
 function findChamp(n){n=String(n).trim().toLowerCase();return CH.filter(function(c){return c.n.toLowerCase()===n})[0]}
 function teamKey(v){v=String(v).trim().toUpperCase();if(v==='C9'||v===SN('C9').toUpperCase()||v===TN('C9').toUpperCase()||v==='US')return'C9';if(v==='FLY'||v===SN('FLY').toUpperCase()||v===TN('FLY').toUpperCase()||v==='THEM')return'FLY';return null}
 function importTsv(txt){var n=0,bad=[];txt.split(/\r?\n/).forEach(function(line,li){if(!line.trim())return;var c=line.split(line.indexOf('\t')>=0?'\t':',').map(function(s){return s.trim().replace(/^"(.*)"$/,'$1').trim()});if(/^team$/i.test(c[0]))return;
@@ -892,6 +896,10 @@ function toggleClock(){if(timer){stopClock();render();return}clock=30;timer=setI
 /* ---------- copy with fallback for older browsers ---------- */
 function copyText(t,el){function fb(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);el.textContent=ok?'Copied.':'Copy was blocked here. Select the text and copy it by hand.'}
  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){el.textContent='Copied.'},fb)}else fb()}catch(e){fb()}}
+
+/* save a CSV file (BOM so Excel reads UTF-8); returns false if this browser cannot */
+function saveCsvFile(t,name){try{var U=window.URL||window.webkitURL,a=document.createElement('a');if(!U||!U.createObjectURL||!('download' in a))return false;
+ var u=U.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){U.revokeObjectURL(u)},1000);return true}catch(e){return false}}
 
 /* ---------- views ---------- */
 function route(){view=(location.hash||'#live').slice(1);try{window.scrollTo(0,0)}catch(e){}if(['live','prep','players','card','sheet','method'].indexOf(view)<0)view='live';
@@ -950,6 +958,8 @@ $('intelSheet').addEventListener('change',function(e){var el=e.target,tr=el.clos
  it.team=nx.team;it.role=nx.role;it.champ=nx.champ;it.tag=nx.tag;if(f==='note')it.note=v;msgI.textContent=nx.champ?note:'Type a champion name. The row counts only once it has one.';commit()});
 $('addCombo').onclick=function(){S.combos.unshift({id:S.nextC++,team:'C9',name:'New combo',champs:'',note:''});commit();var i=$('comboSheet').querySelector('input[data-f=champs]');if(i)i.focus()};
 $('copyTsv').onclick=function(){copyText(tsv(),$('sheetMsg'))};
+$('copyCsv').onclick=function(){copyText(seriesCsv(),$('csvMsg'))};
+$('saveCsv').onclick=function(){var t=seriesCsv();if(saveCsvFile(t,'draftdesk-series.csv'))$('csvMsg').textContent='Download started.';else copyText(t,$('csvMsg'))};
 var armed='';
 function twice(k,el,txt,fn){if(armed===k){armed='';fn()}else{armed=k;el.textContent=txt;setTimeout(function(){if(armed===k)armed=''},4000)}}
 $('resetData').onclick=function(){twice('reset',$('sheetMsg'),'Press Reset again within 4 seconds to replace all your edits with the real 2026 data.',function(){S=fresh();commit();$('sheetMsg').textContent='Real 2026 data restored.'})};
